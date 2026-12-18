@@ -1,0 +1,51 @@
+PENGURUSAN GURU PAHANG — FRONTEND v2 (reka bentuk terkunci, gelap)   [SULIT]
+================================================================================
+
+STRUKTUR FAIL (modular — letak di root repo GitHub Pages)
+  index.html          ← halaman utama
+  css/styles.css      ← gaya (tema gelap, IBM Plex Mono)
+  js/config.js        ← TETAPAN URL backend (ubah di sini)
+  js/core.js          ← enjin pemprosesan (Suluh/Tracer/T6) — jangan ubah
+  js/app.js           ← logik aplikasi penuh
+
+ASAS: fail sumber v2 (PENGURUSAN GURU PAHANG) — logik SULUH, TRACER, tapisan
+penuh & LAPORAN dikekalkan 100% (tak diubah). Ditambah: backend (online),
+modul BSKG & eGTukar, dan disalut REKA BENTUK TERKUNCI (gelap, IBM Plex Mono).
+
+LANGKAH WAJIB SEBELUM UPLOAD
+1. Buka js/config.js, ganti:
+      var PGP_API = 'MASUKKAN_URL_EXEC_DI_SINI';
+   dengan URL web app /exec backend awak. Simpan.
+2. Upload ke repo (kekalkan folder css/ dan js/):
+      index.html, css/styles.css, js/config.js, js/core.js, js/app.js
+3. Pastikan backend sudah deploy & tab PENGGUNA diisi.
+
+ISU YANG DISELESAIKAN (1–9)
+1. Auto-masuk dibuang — minta LOG MASUK setiap kali (tiada token kekal).
+2. Tema gelap "Reka Bentuk Terkunci" diterapkan + pop up "Sedang memproses
+   data…" semasa memuat selepas log masuk.
+3. Mini BSKG: tapis DAERAH kini berfungsi — sekolah dipadan ke PPD guna data
+   guru (fail BSKG sekolah tiada kolum daerah).
+4/8. Peringkat Rendah/Menengah dipisah betul (ikut fail; papar kategori
+   dipilih sahaja).
+5. Mini BSKG: klik DALAM NORMA atau LUAR NORMA berasingan (boleh buka satu
+   atau kedua-dua).
+6. "Jawatan admin" → "GURU BERJAWATAN" di semua tempat.
+7. Nama opsyen tanpa kod (012-, 013- …) — terus nama.
+9. SULUH: tapisan PENUH v2 (Subjek/Opsyen + opsyen bertingkat, Peringkat
+   Rendah/Menengah/Tingkatan 6/Khas, PPD, Sekolah, Tempoh slider, Kumpulan,
+   Set semula) + butang LAPORAN bilangan (dialog cetak/PDF) — logik 100% v2.
+
+MODUL
+  SULUH GURU   — tapisan penuh + pecahan GAB/LN/P + Laporan (v2).
+  TRACER GURU  — carian guru + profil + sejarah (v2).
+  BSKG         — Mini (DN/LN), Heatmap, CalGuru 2-langkah (Boleh Masuk + Agih PPD).
+  eGTukar      — permohonan tukar (admin).
+  TETAPAN      — status data + muat naik (admin) + log keluar.
+
+DIUJI (Playwright, DATA SEBENAR: 26,516 rekod guru + 4 CSV BSKG)
+  Log masuk → muat → render semua modul; tapisan penuh Suluh; Laporan;
+  BSKG daerah/peringkat/DN-LN/Guru Berjawatan/opsyen-tanpa-kod; CalGuru 2-langkah
+  — tiada ralat konsol.
+
+Kredit: Shamil & Suzaimi(TM) · SPS, JPN Pahang 2026.

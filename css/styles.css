@@ -601,3 +601,28 @@ thead th,.bt thead th,.ttab thead th{ background:var(--soft); color:var(--mute);
 /* Fix: tab bukan-Suluh guna lebar penuh (side disembunyikan) */
 body.penuh .wrap{ grid-template-columns:minmax(0,1fr); }
 body.penuh .side{ display:none; }
+
+/* ===== BSKG v3: kontras tapisan + sort + kumpul daerah + CalGuru ===== */
+.bflt select,.bflt input[type=search]{ background:#10131b; color:#E9ECF2; }
+.bflt select option{ background:#161a24; color:#E9ECF2; }
+.sgb{ color:#C3CAD9; } .sgb.on{ color:#9FC0F5; }
+.bsb{ color:#C3CAD9; } .chips2 label{ color:#E9ECF2; }
+.reset{ color:#9FC0F5; }
+.bt .sortable{ cursor:pointer; user-select:none; white-space:nowrap; }
+.bt .sortable:hover{ color:#9FC0F5; }
+.bt .sortable.on{ color:#9FC0F5; }
+.bt .sar{ font-size:9px; margin-left:3px; }
+.bt.mini td.clik{ position:relative; }
+.bt.mini td.clik .caret{ position:absolute; left:5px; top:50%; transform:translateY(-50%); margin:0; }
+.bt.mini tr.dnopen td.grp-dn .caret{ transform:translateY(-50%) rotate(90deg); }
+.bt.mini tr.lnopen td.grp-ln .caret{ transform:translateY(-50%) rotate(90deg); }
+.bt .snm{ text-align:left; } .bt .kodx{ color:#8A93A6; font-weight:400; font-size:11px; }
+.bt.mini tr.dgrp{ cursor:pointer; font-weight:700; }
+.bt.mini tr.dgrp>td{ background:#1d2433; }
+.bt.mini tr.dgrp:hover>td{ background:#252d40; }
+.bt.mini tr.dgrp .caret{ display:inline-block; width:0; height:0; border-left:5px solid currentColor; border-top:4px solid transparent; border-bottom:4px solid transparent; margin-right:7px; transition:transform .15s; vertical-align:middle; }
+.bt.mini tr.dgrp.open .caret{ transform:rotate(90deg); }
+.htbl2 tr.cathd td{ background:#222c40; color:#9FC0F5; font-weight:800; font-size:11px; letter-spacing:.06em; text-align:left; padding:6px 10px; }
+.bt.cal td,.bt.cal th{ white-space:nowrap; }
+.bt.cal tfoot tr.negeri td{ background:#20283a; font-weight:800; border-top:2px solid var(--pri); }
+.warn{ color:#F2C94C; font-weight:700; }

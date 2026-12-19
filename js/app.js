@@ -1699,9 +1699,9 @@ var BSKG = (function () {
   var petaPpd = null;
   function normNama(s){ return String(s||'').toUpperCase().replace(/\s+/g,' ').trim(); }
   function ppdPeta(){ if(petaPpd) return petaPpd; petaPpd={};
-    if(window.DATA && DATA.sek && DATA.ppd){ DATA.sek.forEach(function(s){ var nm=normNama(s[2]); var p=String(DATA.ppd[s[0]]||'').replace(/^PPD\s+/i,''); if(nm&&p) petaPpd[nm]=p; }); }
+    if(window.DATA && DATA.sek && DATA.ppd){ DATA.sek.forEach(function(s){ var nm=normNama(s[2]); var p=String(DATA.ppd[s[0]]||'').replace(/^PPD\s+/i,''); if(nm&&p){ petaPpd[nm]=p; var nm2=nm.replace(/\bMENENGAH\b\s*/,'').replace(/\s+/g,' ').trim(); if(nm2&&!petaPpd[nm2]) petaPpd[nm2]=p; } }); }
     return petaPpd; }
-  function sekPpd(x){ return ppdPeta()[normNama(x.tajuk_paparan||sekName(x))] || '(Tiada padanan)'; }
+  function sekPpd(x){ var m=ppdPeta(), nm=normNama(x.tajuk_paparan||sekName(x)); return m[nm] || m[nm.replace(/\bMENENGAH\b\s*/,'').replace(/\s+/g,' ').trim()] || '(Tiada padanan)'; }
   function ppdSenarai(){ if(window.DATA && DATA.ppd && DATA.ppd.length) return DATA.ppd.map(function(p){return String(p).replace(/^PPD\s+/i,'');}).sort(); return ppdList(); }
   function cb(x){ return num(x.C_jum)-num(x.B_keperluan); }
   function stBadge(d){ if(d<0)return '<span class="stb k">Kurang '+(-d)+'</span>'; if(d>0)return '<span class="stb l">Lebih '+d+'</span>'; return '<span class="stb c">Cukup</span>'; }

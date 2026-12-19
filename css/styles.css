@@ -626,3 +626,24 @@ body.penuh .side{ display:none; }
 .bt.cal td,.bt.cal th{ white-space:nowrap; }
 .bt.cal tfoot tr.negeri td{ background:#20283a; font-weight:800; border-top:2px solid var(--pri); }
 .warn{ color:#F2C94C; font-weight:700; }
+
+/* ===== Kontras gelap: komponen opsyen Suluh yang terlepas ===== */
+.oac label{ background:#10131b; border-color:#333B49; color:#E9ECF2; }
+.oac label:has(input:checked){ background:var(--pri-l); border-color:var(--pri); color:#CFE0FF; }
+.oac small{ color:#9AA3B5; }
+.opb{ background:#10131b; border-color:#333B49; }
+.opb .okb{ background:#10131b; }
+.fld .opb label{ color:#E9ECF2; }
+.fld .opb label:has(input:checked){ background:var(--pri-l); color:#CFE0FF; }
+.fld .opb label.all{ color:#9FC0F5; }
+.opb small{ color:#9AA3B5; }
+.kats label{ border-color:#333B49; color:#E9ECF2; }
+.kats label:has(input:checked){ background:var(--pri-l); border-color:var(--pri); color:#CFE0FF; }
+.opdd{ background:#10131b; border-color:#333B49; color:#E9ECF2; }
+.gc.zero{ opacity:.72; }
+.bt tr.off{ opacity:.6; }
+.isu li{ background:var(--card); border-color:#3a2d16; color:#E9ECF2; }
+.tlink{ background:var(--soft); border-color:var(--line); color:#9FC0F5; }
+.btn.ghost{ background:var(--soft); color:#E9ECF2; border-color:var(--line); }
+.btn.del{ background:var(--soft); color:#F0857B; border-color:#4A2220; }
+.k.hold{ background:var(--soft); border-color:var(--pri); }

@@ -661,3 +661,12 @@ body.penuh .side{ display:none; }
 .bt.mini tbody{ display:table-row-group !important; }
 .bt.mini tr{ display:table-row !important; }
 .bt.mini th, .bt.mini td{ display:table-cell !important; }
+
+/* ===== CalGuru: compact + muat-lebar + kategori boleh klik ===== */
+.bt.cal{ font-size:13px; width:100%; }
+.bt.cal th, .bt.cal td{ padding:5px 8px; }
+.bt.cal .kinp{ width:60px; padding:3px 6px; font-size:13px; }
+.bt.cal .catr{ cursor:pointer; font-weight:700; background:var(--soft,#1a2230); }
+.bt.cal .catr:hover{ filter:brightness(1.15); }
+.bt.cal .catr .caret{ display:inline-block; border-left:5px solid currentColor; border-top:4px solid transparent; border-bottom:4px solid transparent; margin-right:6px; transition:transform .15s; vertical-align:middle; }
+.bt.cal .catr.open .caret{ transform:rotate(90deg); }

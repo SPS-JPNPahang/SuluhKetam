@@ -1685,7 +1685,7 @@ var BSKG = (function () {
   var R = {}, sub = 'mini', lvl = 'r';
   var fM = { subjek:'', dn:true, ln:true, jenis:'semua', status:'semua', ppd:'', q:'', sortC:'', sortD:1, buka:{} };
   var fH = { teras:true, elektif:false, lain:false, t6:false };
-  var cal = { op:'', total:0, gb:{} };
+  var cal = { op:'', total:0, perOp:{}, gb:{} };
   var cacheSek = {};
   function qa(s,e){ return [].slice.call((e||document).querySelectorAll(s)); }
   function num(x){ return Math.round(+x||0); }
@@ -1761,11 +1761,11 @@ var BSKG = (function () {
         (adaT6()?hk('t6','Tingkatan 6',fH.t6):'')+'</div></div>'+
         '<p class="note2">Lalai papar <b>Teras</b> sahaja. Tanda kategori lain untuk paparkan.</p>';
     } else {
-      h+='<p class="note2"><b>CalGuru</b> — kira agihan guru baharu (GAB) ikut <b>peratus pengisian</b>. Pilih opsyen, masukkan jumlah guru baharu; sistem cadang agihan adil (daerah paling rendah % didahulukan), awak boleh ubah sendiri.</p>';
+      h+='<p class="note2"><b>CalGuru</b> — agihan guru baharu (GAB) ikut <b>peratus pengisian</b>. <b>Peringkat 1:</b> masuk jumlah negeri → sistem agih ke opsyen (opsyen paling rendah % dulu). <b>Peringkat 2:</b> klik opsyen → agih ke PPD. Semua cadangan boleh diubah.</p>';
     }
     h+='<button class="reset" id="bReset" type="button">↺ Set semula tapisan</button>';
     $('bflt').innerHTML = h;
-    qa('[data-bl]').forEach(function(b){ b.onclick=function(){ lvl=b.dataset.bl; cal.gb={}; fM.buka={}; render(); }; });
+    qa('[data-bl]').forEach(function(b){ b.onclick=function(){ lvl=b.dataset.bl; cal.gb={}; cal.perOp={}; cal.op=''; fM.buka={}; render(); }; });
     $('bReset').onclick=function(){ if(sub==='mini')fM={subjek:'',dn:true,ln:true,jenis:'semua',status:'semua',ppd:'',q:'',sortC:'',sortD:1,buka:{}}; if(sub==='heat')fH={teras:true,elektif:false,lain:false,t6:false}; render(); };
     if (sub==='mini'){
       $('fmSub').onchange=function(){fM.subjek=this.value;mini();};
@@ -1879,45 +1879,88 @@ var BSKG = (function () {
       '<div class="legend"><span><i style="background:#C0352F"></i>sangat kurang</span><span><i style="background:#FBE3E0"></i>kurang</span><span><i style="background:#F1F3F5"></i>cukup</span><span><i style="background:#8FDFA6"></i>lebih</span><span><i style="background:#2F9E44"></i>sangat lebih</span></div>';
   }
 
+    /* ================= CalGuru (2 peringkat: NEGERI->opsyen, opsyen->PPD) ================= */
   function gabList(){ var pp=R['bskg_'+lvl+'_ppd']||[], seen={}, out=[];
     pp.forEach(function(x){ var o=x.jawatan_opsyen||''; var k=kumpOp(o); if((k==='teras'||k==='elektif')&&!seen[o]){seen[o]=1;out.push(o);} });
     return out; }
+  /* agih X unit ikut % pengisian terendah dulu (adil kepada yang kecil) */
   function agihPeratus(rows, X){ var add=rows.map(function(){return 0;});
     for(var n=0;n<X;n++){ var lo=-1, lov=Infinity;
       rows.forEach(function(r,i){ if(r.b<=0) return; var p=(r.c+add[i])/r.b; if(p<lov){lov=p;lo=i;} });
       if(lo<0) break; add[lo]++; }
     return add; }
+  /* agregat negeri setiap opsyen GAB: {op,b,c} */
+  function gabNegeri(){ var ops=gabList(); var pp=R['bskg_'+lvl+'_ppd']||[];
+    return ops.map(function(o){ var b=0,c=0; pp.forEach(function(x){ if((x.jawatan_opsyen||'')===o && !skipJum(x.jawatan_opsyen)){ b+=f(x.B_keperluan); c+=f(x.C_jum); } }); return {op:o,b:b,c:c}; }); }
+
   function kira(){
     var ops=gabList();
     if(!ops.length){ $('bView').innerHTML='<div class="empty">Tiada opsyen GAB (Teras/Elektif) dalam data '+(lvl==='r'?'rendah':'menengah')+'.</div>'; return; }
-    if(!cal.op || ops.indexOf(cal.op)<0) cal.op=ops[0];
-    var rows=(R['bskg_'+lvl+'_ppd']||[]).filter(function(x){return (x.jawatan_opsyen||'')===cal.op && !skipJum(x.jawatan_opsyen);})
-      .map(function(x){return {ppd:ppdName(x),b:f(x.B_keperluan),c:f(x.C_jum)};})
-      .sort(function(a,b){ return pct(a.c,a.b)-pct(b.c,b.b); });
+    if(cal.op && ops.indexOf(cal.op)<0) cal.op='';
+    if(cal.op) kira2(); else kira1();
+  }
+
+  /* ---- PERINGKAT 1: NEGERI -> agih ke opsyen ---- */
+  function kira1(){
+    var rows=gabNegeri().sort(function(a,b){ var pa=a.b>0?pct(a.c,a.b):Infinity, pb=b.b>0?pct(b.c,b.b):Infinity; return pa-pb; });
     var X=+cal.total||0;
     var cad=agihPeratus(rows, X);
-    rows.forEach(function(r,i){ r.cad=cad[i]; var key=cal.op+'|'+r.ppd; if(cal.gb[key]===undefined)cal.gb[key]=cad[i]; });
-    var tB=0,tC=0,tGB=0; rows.forEach(function(r){ tB+=r.b; tC+=r.c; tGB+=(+cal.gb[cal.op+'|'+r.ppd]||0); });
-    var h='<p class="hint">Agihan <b>Guru Baharu</b> ikut <b>% pengisian</b> — daerah paling rendah % didahulukan (adil kepada daerah kecil). <b>Cadang</b> dari sistem; <b>Guru Baharu</b> awak boleh ubah. Isi Akhir & % Akhir dikemas kini serta-merta.</p>'+
-      '<div class="kbar2"><div class="fld" style="margin:0;min-width:240px"><label>OPSYEN (GAB)</label><select id="cOp">'+ops.map(function(o){return '<option value="'+esc(o)+'"'+(o===cal.op?' selected':'')+'>'+esc(opNm(o))+'</option>';}).join('')+'</select></div>'+
-      '<div class="sasar"><label>JUMLAH GURU BAHARU</label><input type="number" id="cX" min="0" value="'+X+'"></div>'+
+    rows.forEach(function(r,i){ r.cad=cad[i]; if(cal.perOp[r.op]===undefined) cal.perOp[r.op]=cad[i]; });
+    var tB=0,tC=0,tGB=0; rows.forEach(function(r){ tB+=r.b; tC+=r.c; tGB+=(+cal.perOp[r.op]||0); });
+    var h='<p class="hint"><b>Peringkat 1 — Negeri.</b> Masukkan <b>jumlah guru baharu</b> negeri; sistem cadang agihan ke opsyen ikut <b>% pengisian</b> (opsyen paling rendah % dahulu). Boleh ubah. Klik <b>Agih ke PPD →</b> untuk peringkat 2.</p>'+
+      '<div class="kbar2"><div class="sasar"><label>JUMLAH GURU BAHARU (NEGERI)</label><input type="number" id="cX" min="0" value="'+X+'"></div>'+
+      '<div class="match" id="cBaki"></div></div>'+
+      '<div style="overflow-x:auto"><table class="bt cal"><thead><tr><th>OPSYEN (GAB)</th><th>Keperluan</th><th>Pengisian</th><th>Kurang</th><th>% Awal</th><th>Cadang</th><th>Guru Baharu</th><th>Isi Akhir</th><th>% Akhir</th><th></th></tr></thead><tbody>'+
+      rows.map(function(r){ var gb=+cal.perOp[r.op]||0, isi=r.c+gb, kur=r.c-r.b;
+        return '<tr><td class="snm">'+esc(opNm(r.op))+'</td><td>'+num(r.b)+'</td><td>'+num(r.c)+'</td><td class="'+(kur<0?'neg':'pos')+'">'+(kur<0?kur:'+'+kur)+'</td><td>'+pctCell(r.c,r.b)+'</td>'+
+          '<td class="pos">'+(r.cad>0?'+'+r.cad:'—')+'</td>'+
+          '<td><input class="kinp" type="number" min="0" value="'+gb+'" data-o="'+esc(r.op)+'"></td>'+
+          '<td class="isix" data-isi="'+esc(r.op)+'">'+num(isi)+'</td><td class="pctx" data-pc="'+esc(r.op)+'">'+pctCell(isi,r.b)+'</td>'+
+          '<td><button class="btn ghost sm" type="button" data-go="'+esc(r.op)+'">Agih ke PPD →</button></td></tr>'; }).join('')+
+      '</tbody><tfoot><tr class="negeri"><td class="snm">NEGERI</td><td>'+num(tB)+'</td><td>'+num(tC)+'</td><td class="'+((tC-tB)<0?'neg':'pos')+'">'+((tC-tB)<0?num(tC-tB):'+'+num(tC-tB))+'</td><td>'+pctCell(tC,tB)+'</td><td class="pos">—</td><td id="cTotGB">'+num(tGB)+'</td><td id="cTotIsi">'+num(tC+tGB)+'</td><td id="cTotPct">'+pctCell(tC+tGB,tB)+'</td><td></td></tr></tfoot></table></div>';
+    $('bView').innerHTML=h;
+    $('cX').oninput=function(){ cal.total=+this.value||0; cal.perOp={}; cal.gb={}; kira1(); };
+    qa('[data-o]',$('bView')).forEach(function(inp){ inp.oninput=function(){ var o=inp.dataset.o; cal.perOp[o]=Math.max(0,+inp.value||0); Object.keys(cal.gb).forEach(function(k){ if(k.indexOf(o+'|')===0) delete cal.gb[k]; }); segar1(rows); }; });
+    qa('[data-go]',$('bView')).forEach(function(btn){ btn.onclick=function(){ cal.op=btn.dataset.go; kira(); }; });
+    segar1(rows);
+    function segar1(rows){ var s=0; rows.forEach(function(r){ var gb=+cal.perOp[r.op]||0; s+=gb; var isi=r.c+gb;
+        var ce=$('bView').querySelector('[data-isi="'+cssq(r.op)+'"]'); if(ce)ce.textContent=num(isi);
+        var pe=$('bView').querySelector('[data-pc="'+cssq(r.op)+'"]'); if(pe)pe.innerHTML=pctCell(isi,r.b); });
+      var d=(+cal.total||0)-s; var m=$('cBaki'); if(d===0){m.className='match ok';m.textContent='✓ Habis diagih ke opsyen';} else if(d>0){m.className='match no';m.textContent='Baki untuk diagih: '+d;} else {m.className='match no';m.textContent='Terlebih agih '+(-d);}
+      if($('cTotGB'))$('cTotGB').textContent=num(s); if($('cTotIsi'))$('cTotIsi').textContent=num(tC+s); if($('cTotPct'))$('cTotPct').innerHTML=pctCell(tC+s,tB);
+    }
+  }
+
+  /* ---- PERINGKAT 2: opsyen -> agih ke PPD ---- */
+  function kira2(){
+    var op=cal.op;
+    var rows=(R['bskg_'+lvl+'_ppd']||[]).filter(function(x){return (x.jawatan_opsyen||'')===op && !skipJum(x.jawatan_opsyen);})
+      .map(function(x){return {ppd:ppdName(x),b:f(x.B_keperluan),c:f(x.C_jum)};})
+      .sort(function(a,b){ var pa=a.b>0?pct(a.c,a.b):Infinity, pb=b.b>0?pct(b.c,b.b):Infinity; return pa-pb; });
+    var X=+cal.perOp[op]||0;
+    var cad=agihPeratus(rows, X);
+    rows.forEach(function(r,i){ r.cad=cad[i]; var key=op+'|'+r.ppd; if(cal.gb[key]===undefined)cal.gb[key]=cad[i]; });
+    var tB=0,tC=0,tGB=0; rows.forEach(function(r){ tB+=r.b; tC+=r.c; tGB+=(+cal.gb[op+'|'+r.ppd]||0); });
+    var h='<div class="kbar2" style="margin-bottom:8px"><button class="btn ghost sm" type="button" id="cBack">← Kembali ke ringkasan</button><div style="font-weight:700;align-self:center">Opsyen: '+esc(opNm(op))+'</div></div>'+
+      '<p class="hint"><b>Peringkat 2 — PPD.</b> Agih guru baharu opsyen ini ke PPD ikut <b>% pengisian</b> (daerah paling rendah % dahulu). Boleh ubah.</p>'+
+      '<div class="kbar2"><div class="sasar"><label>GURU BAHARU OPSYEN INI</label><input type="number" id="cX" min="0" value="'+X+'"></div>'+
       '<div class="match" id="cBaki"></div></div>'+
       '<div style="overflow-x:auto"><table class="bt cal"><thead><tr><th>PPD</th><th>Keperluan</th><th>Pengisian</th><th>Kurang</th><th>% Awal</th><th>Cadang</th><th>Guru Baharu</th><th>Isi Akhir</th><th>% Akhir</th></tr></thead><tbody>'+
-      rows.map(function(r){ var gb=+cal.gb[cal.op+'|'+r.ppd]||0, isi=r.c+gb, kur=r.c-r.b;
+      rows.map(function(r){ var gb=+cal.gb[op+'|'+r.ppd]||0, isi=r.c+gb, kur=r.c-r.b;
         return '<tr><td class="snm">'+esc(r.ppd)+'</td><td>'+num(r.b)+'</td><td>'+num(r.c)+'</td><td class="'+(kur<0?'neg':'pos')+'">'+(kur<0?kur:'+'+kur)+'</td><td>'+pctCell(r.c,r.b)+'</td>'+
-          '<td class="pos cadx" data-cad="'+esc(r.ppd)+'">'+(r.cad>0?'+'+r.cad:'—')+'</td>'+
+          '<td class="pos">'+(r.cad>0?'+'+r.cad:'—')+'</td>'+
           '<td><input class="kinp" type="number" min="0" value="'+gb+'" data-p="'+esc(r.ppd)+'"></td>'+
           '<td class="isix" data-isi="'+esc(r.ppd)+'">'+num(isi)+'</td><td class="pctx" data-pc="'+esc(r.ppd)+'">'+pctCell(isi,r.b)+'</td></tr>'; }).join('')+
-      '</tbody><tfoot><tr class="negeri"><td class="snm">NEGERI (purata)</td><td>'+num(tB)+'</td><td>'+num(tC)+'</td><td class="'+((tC-tB)<0?'neg':'pos')+'">'+((tC-tB)<0?num(tC-tB):'+'+num(tC-tB))+'</td><td>'+pctCell(tC,tB)+'</td><td class="pos" id="cTotCad">—</td><td id="cTotGB">'+num(tGB)+'</td><td id="cTotIsi">'+num(tC+tGB)+'</td><td id="cTotPct">'+pctCell(tC+tGB,tB)+'</td></tr></tfoot></table></div>';
+      '</tbody><tfoot><tr class="negeri"><td class="snm">JUMLAH OPSYEN</td><td>'+num(tB)+'</td><td>'+num(tC)+'</td><td class="'+((tC-tB)<0?'neg':'pos')+'">'+((tC-tB)<0?num(tC-tB):'+'+num(tC-tB))+'</td><td>'+pctCell(tC,tB)+'</td><td class="pos">—</td><td id="cTotGB">'+num(tGB)+'</td><td id="cTotIsi">'+num(tC+tGB)+'</td><td id="cTotPct">'+pctCell(tC+tGB,tB)+'</td></tr></tfoot></table></div>';
     $('bView').innerHTML=h;
-    $('cOp').onchange=function(){ cal.op=this.value; kira(); };
-    $('cX').oninput=function(){ cal.total=+this.value||0; Object.keys(cal.gb).forEach(function(k){ if(k.indexOf(cal.op+'|')===0) delete cal.gb[k]; }); kira(); };
-    qa('[data-p]',$('bView')).forEach(function(inp){ inp.oninput=function(){ cal.gb[cal.op+'|'+inp.dataset.p]=Math.max(0,+inp.value||0); segarKira(rows); }; });
-    segarKira(rows);
-    function segarKira(rows){ var s=0; rows.forEach(function(r){ var gb=+cal.gb[cal.op+'|'+r.ppd]||0; s+=gb; var isi=r.c+gb;
+    $('cBack').onclick=function(){ cal.op=''; kira(); };
+    $('cX').oninput=function(){ cal.perOp[op]=Math.max(0,+this.value||0); Object.keys(cal.gb).forEach(function(k){ if(k.indexOf(op+'|')===0) delete cal.gb[k]; }); kira2(); };
+    qa('[data-p]',$('bView')).forEach(function(inp){ inp.oninput=function(){ cal.gb[op+'|'+inp.dataset.p]=Math.max(0,+inp.value||0); segar2(rows); }; });
+    segar2(rows);
+    function segar2(rows){ var s=0; rows.forEach(function(r){ var gb=+cal.gb[op+'|'+r.ppd]||0; s+=gb; var isi=r.c+gb;
         var ce=$('bView').querySelector('[data-isi="'+cssq(r.ppd)+'"]'); if(ce)ce.textContent=num(isi);
         var pe=$('bView').querySelector('[data-pc="'+cssq(r.ppd)+'"]'); if(pe)pe.innerHTML=pctCell(isi,r.b); });
-      var d=(+cal.total||0)-s; var m=$('cBaki'); if(d===0){m.className='match ok';m.textContent='✓ Habis diagih';} else if(d>0){m.className='match no';m.textContent='Baki untuk diagih: '+d;} else {m.className='match no';m.textContent='Terlebih agih '+(-d);}
+      var d=(+cal.perOp[op]||0)-s; var m=$('cBaki'); if(d===0){m.className='match ok';m.textContent='✓ Habis diagih ke PPD';} else if(d>0){m.className='match no';m.textContent='Baki untuk diagih: '+d;} else {m.className='match no';m.textContent='Terlebih agih '+(-d);}
       if($('cTotGB'))$('cTotGB').textContent=num(s); if($('cTotIsi'))$('cTotIsi').textContent=num(tC+s); if($('cTotPct'))$('cTotPct').innerHTML=pctCell(tC+s,tB);
     }
   }

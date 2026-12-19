@@ -654,3 +654,10 @@ body.penuh .side{ display:none; }
 .bt.mini col{ width:11.5%; }
 .bt.mini .snm{ white-space:normal; word-break:break-word; line-height:1.35; }
 .bt.mini td,.bt.mini th{ overflow:hidden; }
+
+/* ===== PAKSA jadual Mini kekal SATU jadual (header + data sepadan, macam Excel) ===== */
+.bt.mini{ display:table !important; border-collapse:collapse !important; width:100%; }
+.bt.mini thead{ display:table-header-group !important; }
+.bt.mini tbody{ display:table-row-group !important; }
+.bt.mini tr{ display:table-row !important; }
+.bt.mini th, .bt.mini td{ display:table-cell !important; }

@@ -1793,7 +1793,7 @@ var BSKG = (function () {
     return list.slice().sort(function(a,b){ var ka=key(a),kb=key(b); if(typeof ka==='string') return fM.sortD*ka.localeCompare(kb); return fM.sortD*(ka-kb); });
   }
   function thSort(c,t,grp){ var on=fM.sortC===c; return '<th class="'+(grp||'')+' sortable'+(on?' on':'')+'" data-sc="'+c+'">'+t+'<span class="sar">'+(on?(fM.sortD>0?'▲':'▼'):'')+'</span></th>'; }
-  function miniHead(){ return '<thead><tr>'+thSort('nama','Sekolah / Unit')+'<th colspan="3" class="hdn">DALAM NORMA</th><th colspan="3" class="hln">LUAR NORMA</th></tr>'+
+  function miniHead(){ return '<colgroup><col class="c-nm"><col><col><col><col><col><col></colgroup><thead><tr>'+thSort('nama','Sekolah / Unit')+'<th colspan="3" class="hdn">DALAM NORMA</th><th colspan="3" class="hln">LUAR NORMA</th></tr>'+
     '<tr><th class="sortable" style="visibility:hidden"></th>'+thSort('dnb','Keperluan','grp-dn')+thSort('dnc','Pengisian','grp-dn')+thSort('dns','Status','grp-dn')+thSort('lnb','Keperluan','grp-ln')+thSort('lnc','Pengisian','grp-ln')+thSort('lns','Status','grp-ln')+'</tr></thead>'; }
   function sekBaris(s,i){ var dd=s.dn.c-s.dn.b, ld=s.ln.c-s.ln.b;
     return '<tr class="exp" data-i="'+i+'"><td class="snm">'+esc(s.nama)+' <span class="kodx">'+esc(s.kod)+'</span></td>'+

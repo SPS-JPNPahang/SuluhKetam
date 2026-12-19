@@ -647,3 +647,10 @@ body.penuh .side{ display:none; }
 .btn.ghost{ background:var(--soft); color:#E9ECF2; border-color:var(--line); }
 .btn.del{ background:var(--soft); color:#F0857B; border-color:#4A2220; }
 .k.hold{ background:var(--soft); border-color:var(--pri); }
+
+/* ===== Mini BSKG: lebar lajur tetap (header & jadual sentiasa sepadan) ===== */
+.bt.mini{ table-layout:fixed; min-width:880px; }
+.bt.mini col.c-nm{ width:31%; }
+.bt.mini col{ width:11.5%; }
+.bt.mini .snm{ white-space:normal; word-break:break-word; line-height:1.35; }
+.bt.mini td,.bt.mini th{ overflow:hidden; }

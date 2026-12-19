@@ -1545,21 +1545,34 @@ function muatRujukan(jenis, len) {
 /* ---- muat semua data selepas login ---- */
 
 /* ---- muat semua data selepas login (disesuaikan: panggil isiSubjek + setThnMax untuk tapisan penuh v2) ---- */
+/* FASA 1: muat GURU sahaja -> terus papar Suluh. Pasangan/Sejarah/BSKG dimuat di LATAR (tak blok paparan). */
+var BG = { aktif:false };
 function muatSemua() {
   var ruj = META.rujukan || {};
   return muatRujukan('guru', (ruj.guru||{}).len).then(function (g) {
     if (g && g.guru) { RAW = g.raw || null; if (g.raw) delete g.raw; DATA = g; TR.baru(); }
-    return muatRujukan('pasangan', (ruj.pasangan||{}).len);
-  }).then(function (p) { if (p && p.m) { PAS = p; if (TR.pasBaru) TR.pasBaru(); } return muatRujukan('sejarah', (ruj.sejarah||{}).len); })
-    .then(function (s) { if (s && s.m) SEJ = s; return BSKG.muat(ruj); })
-    .then(function () {
-      try { SAH = JSON.parse(localStorage.getItem('pgp_sah_' + (USER&&USER.emel)) || '{}'); } catch (e) { SAH = {}; }
-      if (typeof isiSubjek === 'function') isiSubjek();
-      if (typeof isiPpd === 'function') isiPpd();
-      if (typeof isiSekolah === 'function') isiSekolah();
-      if (typeof setThnMax === 'function') setThnMax();
-      sumber(); segar();
-    });
+    try { SAH = JSON.parse(localStorage.getItem('pgp_sah_' + (USER&&USER.emel)) || '{}'); } catch (e) { SAH = {}; }
+    if (typeof isiSubjek === 'function') isiSubjek();
+    if (typeof isiPpd === 'function') isiPpd();
+    if (typeof isiSekolah === 'function') isiSekolah();
+    if (typeof setThnMax === 'function') setThnMax();
+    sumber(); segar();
+    muatLatar(ruj);   /* tak di-await: Suluh terus boleh guna, data lain menyusul */
+  });
+}
+/* FASA 2: pasangan + sejarah + BSKG di latar; segarkan tab bila tiap satu sedia */
+function muatLatar(ruj) {
+  BG.aktif = true;
+  muatRujukan('pasangan', (ruj.pasangan||{}).len).then(function (p) {
+    if (p && p.m) { PAS = p; if (TR.pasBaru) TR.pasBaru(); if (TAB==='T') TR.render(); }
+    return muatRujukan('sejarah', (ruj.sejarah||{}).len);
+  }).then(function (s) {
+    if (s && s.m) { SEJ = s; if (TAB==='T') TR.render(); }
+    return BSKG.muat(ruj);
+  }).then(function () {
+    if (TAB==='B') BSKG.render();
+  }).catch(function () { /* latar: abai ralat senyap; buka semula tab untuk cuba lagi */ })
+    .then(function () { BG.aktif = false; });
 }
 
 
@@ -1728,7 +1741,7 @@ var BSKG = (function () {
       '<div id="bView"></div></div></div>';
     qa('[data-bs]',m).forEach(function(b){ b.onclick=function(){ sub=b.dataset.bs; render(); }; });
     filterPanel();
-    if (!ada()) { $('bView').innerHTML='<div class="empty">Belum ada data BSKG '+(lvl==='r'?'rendah':'menengah')+'. Muat naik 4 fail BSKG (.csv) di TETAPAN.</div>'; return; }
+    if (!ada()) { $('bView').innerHTML='<div class="empty">'+((window.BG&&BG.aktif)?'Memuat data BSKG… sila tunggu sebentar.':'Belum ada data BSKG '+(lvl==='r'?'rendah':'menengah')+'. Muat naik 4 fail BSKG (.csv) di TETAPAN.')+'</div>'; return; }
     if (sub==='mini') mini(); else if (sub==='heat') heat(); else kira();
   }
   function lvlSeg(){ return '<div class="fld"><label>PERINGKAT DATA</label><div class="seg">'+

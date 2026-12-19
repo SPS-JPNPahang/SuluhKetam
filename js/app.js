@@ -1806,7 +1806,7 @@ var BSKG = (function () {
     return list.slice().sort(function(a,b){ var ka=key(a),kb=key(b); if(typeof ka==='string') return fM.sortD*ka.localeCompare(kb); return fM.sortD*(ka-kb); });
   }
   function thSort(c,t,grp){ var on=fM.sortC===c; return '<th class="'+(grp||'')+' sortable'+(on?' on':'')+'" data-sc="'+c+'">'+t+'<span class="sar">'+(on?(fM.sortD>0?'▲':'▼'):'')+'</span></th>'; }
-  function miniHead(){ return '<colgroup><col class="c-nm"><col><col><col><col><col><col></colgroup><thead><tr>'+thSort('nama','Sekolah / Unit')+'<th colspan="3" class="hdn">DALAM NORMA</th><th colspan="3" class="hln">LUAR NORMA</th></tr>'+
+  function miniHead(){ return '<colgroup><col style="width:28%"><col style="width:10%"><col style="width:10%"><col style="width:16%"><col style="width:10%"><col style="width:10%"><col style="width:16%"></colgroup><thead><tr>'+thSort('nama','Sekolah / Unit')+'<th colspan="3" class="hdn">DALAM NORMA</th><th colspan="3" class="hln">LUAR NORMA</th></tr>'+
     '<tr><th class="sortable" style="visibility:hidden"></th>'+thSort('dnb','Keperluan','grp-dn')+thSort('dnc','Pengisian','grp-dn')+thSort('dns','Status','grp-dn')+thSort('lnb','Keperluan','grp-ln')+thSort('lnc','Pengisian','grp-ln')+thSort('lns','Status','grp-ln')+'</tr></thead>'; }
   function sekBaris(s,i){ var dd=s.dn.c-s.dn.b, ld=s.ln.c-s.ln.b;
     return '<tr class="exp" data-i="'+i+'"><td class="snm">'+esc(s.nama)+' <span class="kodx">'+esc(s.kod)+'</span></td>'+
@@ -1827,7 +1827,7 @@ var BSKG = (function () {
       list=susun(list);
       var cap=600, shown=list.slice(0,cap);
       var h='<p class="hint">'+(fM.ppd?('Daerah <b>'+esc(fM.ppd)+'</b> — '):'')+fmt(list.length)+' sekolah. Klik tajuk lajur untuk <b>susun</b>; klik bahagian Dalam/Luar Norma untuk kembang.</p>'+
-        '<div style="overflow-x:auto"><table class="bt mini">'+miniHead()+'<tbody>'+
+        '<div style="overflow-x:auto"><table class="bt mini" style="table-layout:fixed;width:100%;min-width:900px">'+miniHead()+'<tbody>'+
         shown.map(function(s,i){return sekBaris(s,i);}).join('')+'</tbody></table></div>'+
         (list.length>cap?'<p class="nil">Dipaparkan '+cap+' sekolah pertama. Guna tapisan untuk tepat.</p>':'');
       $('bView').innerHTML=h; wireMini(); return;
@@ -1836,7 +1836,7 @@ var BSKG = (function () {
     list.forEach(function(s){ var p=s.ppd||'(Tiada padanan)'; if(!byP[p]){byP[p]={ppd:p,dn:{b:0,c:0},ln:{b:0,c:0},sek:[]};pOrder.push(p);} var g=byP[p]; g.dn.b+=s.dn.b;g.dn.c+=s.dn.c;g.ln.b+=s.ln.b;g.ln.c+=s.ln.c; g.sek.push(s); });
     pOrder.sort();
     var h='<p class="hint">Klik <b>daerah</b> untuk lihat sekolahnya. Klik tajuk lajur untuk susun sekolah dalam daerah. '+pOrder.length+' daerah · '+fmt(list.length)+' sekolah.</p>'+
-      '<div style="overflow-x:auto"><table class="bt mini">'+miniHead()+'<tbody>';
+      '<div style="overflow-x:auto"><table class="bt mini" style="table-layout:fixed;width:100%;min-width:900px">'+miniHead()+'<tbody>';
     pOrder.forEach(function(p){ var g=byP[p], dd=g.dn.c-g.dn.b, ld=g.ln.c-g.ln.b, ob=!!fM.buka[p];
       h+='<tr class="dgrp'+(ob?' open':'')+'" data-dp="'+esc(p)+'"><td class="snm"><span class="caret"></span>'+esc(p)+' <span class="kodx">'+g.sek.length+' sekolah</span></td>'+
         '<td class="grp-dn">'+g.dn.b+'</td><td class="grp-dn">'+g.dn.c+'</td><td class="grp-dn">'+stBadge(dd)+'</td>'+

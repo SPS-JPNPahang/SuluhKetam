@@ -670,3 +670,6 @@ body.penuh .side{ display:none; }
 .bt.cal .catr:hover{ filter:brightness(1.15); }
 .bt.cal .catr .caret{ display:inline-block; border-left:5px solid currentColor; border-top:4px solid transparent; border-bottom:4px solid transparent; margin-right:6px; transition:transform .15s; vertical-align:middle; }
 .bt.cal .catr.open .caret{ transform:rotate(90deg); }
+
+/* ===== Baiki: baris detail DN/LN kekal tersembunyi sehingga diklik ===== */
+.bt.mini tr.hide{ display:none !important; }

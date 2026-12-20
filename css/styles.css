@@ -608,21 +608,26 @@ body.penuh .side{ display:none; }
 .sgb{ color:#C3CAD9; } .sgb.on{ color:#9FC0F5; }
 .bsb{ color:#C3CAD9; } .chips2 label{ color:#E9ECF2; }
 .reset{ color:#9FC0F5; }
+/* header boleh sort */
 .bt .sortable{ cursor:pointer; user-select:none; white-space:nowrap; }
 .bt .sortable:hover{ color:#9FC0F5; }
 .bt .sortable.on{ color:#9FC0F5; }
 .bt .sar{ font-size:9px; margin-left:3px; }
+/* caret tak ganggu jajaran (absolute) */
 .bt.mini td.clik{ position:relative; }
 .bt.mini td.clik .caret{ position:absolute; left:5px; top:50%; transform:translateY(-50%); margin:0; }
 .bt.mini tr.dnopen td.grp-dn .caret{ transform:translateY(-50%) rotate(90deg); }
 .bt.mini tr.lnopen td.grp-ln .caret{ transform:translateY(-50%) rotate(90deg); }
 .bt .snm{ text-align:left; } .bt .kodx{ color:#8A93A6; font-weight:400; font-size:11px; }
+/* baris daerah (kumpulan) */
 .bt.mini tr.dgrp{ cursor:pointer; font-weight:700; }
 .bt.mini tr.dgrp>td{ background:#1d2433; }
 .bt.mini tr.dgrp:hover>td{ background:#252d40; }
 .bt.mini tr.dgrp .caret{ display:inline-block; width:0; height:0; border-left:5px solid currentColor; border-top:4px solid transparent; border-bottom:4px solid transparent; margin-right:7px; transition:transform .15s; vertical-align:middle; }
 .bt.mini tr.dgrp.open .caret{ transform:rotate(90deg); }
+/* heatmap: tajuk kategori */
 .htbl2 tr.cathd td{ background:#222c40; color:#9FC0F5; font-weight:800; font-size:11px; letter-spacing:.06em; text-align:left; padding:6px 10px; }
+/* CalGuru */
 .bt.cal td,.bt.cal th{ white-space:nowrap; }
 .bt.cal tfoot tr.negeri td{ background:#20283a; font-weight:800; border-top:2px solid var(--pri); }
 .warn{ color:#F2C94C; font-weight:700; }
@@ -662,10 +667,13 @@ body.penuh .side{ display:none; }
 .bt.mini tr{ display:table-row !important; }
 .bt.mini th, .bt.mini td{ display:table-cell !important; }
 
-/* ===== CalGuru: compact + muat-lebar + kategori boleh klik ===== */
-.bt.cal{ font-size:13px; width:100%; }
+/* ===== CalGuru: compact ===== */
+.bt.cal{ font-size:13px; }
 .bt.cal th, .bt.cal td{ padding:5px 8px; }
-.bt.cal .kinp{ width:60px; padding:3px 6px; font-size:13px; }
+.bt.cal .kinp{ width:64px; padding:3px 6px; font-size:13px; }
+
+/* ===== CalGuru: baris kategori boleh klik (Teras/Elektif) ===== */
+.bt.cal{ width:100%; }
 .bt.cal .catr{ cursor:pointer; font-weight:700; background:var(--soft,#1a2230); }
 .bt.cal .catr:hover{ filter:brightness(1.15); }
 .bt.cal .catr .caret{ display:inline-block; border-left:5px solid currentColor; border-top:4px solid transparent; border-bottom:4px solid transparent; margin-right:6px; transition:transform .15s; vertical-align:middle; }
@@ -673,3 +681,16 @@ body.penuh .side{ display:none; }
 
 /* ===== Baiki: baris detail DN/LN kekal tersembunyi sehingga diklik ===== */
 .bt.mini tr.hide{ display:none !important; }
+
+/* ===== Pemilih opsyen (CalGuru & Heatmap) ===== */
+.picklist{ max-height:300px; overflow-y:auto; border:1px solid var(--line,#2a3340); border-radius:8px; padding:4px; margin-top:6px; background:var(--bg2,#131a24); }
+.pkgrp{ margin-bottom:4px; }
+.pkall{ display:flex; align-items:center; gap:6px; padding:5px 6px; background:var(--soft,#1a2230); border-radius:6px; font-size:13px; cursor:pointer; position:sticky; top:0; }
+.pkall small{ color:var(--mute,#8b97a7); margin-left:auto; }
+.pkitem{ display:flex; align-items:center; gap:7px; padding:4px 6px 4px 20px; font-size:12.5px; cursor:pointer; border-radius:5px; }
+.pkitem:hover{ background:var(--soft,#1a2230); }
+.pkitem span{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.pkbtn{ display:flex; gap:6px; margin-top:6px; }
+.pkbtn .btn{ flex:1; }
+.pkcnt{ font-size:11px; color:var(--pri,#6ea8fe); font-weight:600; margin-left:6px; }
+#pkSrch{ margin-top:6px; }

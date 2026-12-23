@@ -184,7 +184,8 @@ function parseEgt(teks, jenis) {
     var nama = at(d, iNa, off), kp = at(d, iKp, off), kj = cariKP(d);
     if (kj >= 0) { kp = d[kj]; if (kj > 0 && /[A-Za-z]{3,}/.test(d[kj-1]) && !/^\d/.test(d[kj-1])) nama = d[kj-1]; }
     var st = {}; stat.forEach(function (p) { st[p[0]] = at(d, p[1], off); });
-    out.push({ no_permohonan: no, jenis: jenis, status: st, _kd: katRow(d, off),
+    var semua = {}; for (var hi = 0; hi < hdr.length; hi++) { var hn = hdr[hi]; if (hn && !(hn in semua)) semua[hn] = at(d, hi, off); }
+    out.push({ no_permohonan: no, jenis: jenis, status: st, semua: semua, _kd: katRow(d, off),
       data: { nama: nama, kp: kp, kod_sekolah: at(d, iKodS, off), sekolah_asal: at(d, iSek, off),
         ppd_asal: at(d, iPpd, off) || at(d, iDari, off), subjek: at(d, iSub, off), opsyen: at(d, iDom, off),
         ppd_dipohon: at(d, iPd, off) || at(d, iKePpd, off), persetujuan_ppd: at(d, iPsj, off),
@@ -247,3 +248,5 @@ function unzip(buf) {
   if (typeof DecompressionStream === 'undefined') return Promise.reject(new Error('Pelayar terlalu lama untuk membuka zip. Sila guna fail .txt.'));
   return new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
 }
+
+

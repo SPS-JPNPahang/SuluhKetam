@@ -79,6 +79,9 @@ var EGT = (function () {
     for (var k in st) { var ku = k.toUpperCase(); if (keys.every(function (s) { return ku.indexOf(s) > -1; })) return st[k]; } return ''; }
   function kepBadge(k) { if (!k) return '<span class="chip d">Belum diputus</span>'; var l = KEP[k]; return '<span class="chip ' + l[1] + '">' + l[0] + '</span>'; }
   function row(label, val) { return '<dt>' + esc(label) + '</dt><dd>' + esc(val || '-') + '</dd>'; }
+  function sv(x, name) { var s = x.semua; if (!s) return ''; var u = name.toUpperCase(), kk; for (kk in s) if (kk.toUpperCase() === u && s[kk]) return s[kk]; for (kk in s) if (kk.toUpperCase().indexOf(u) > -1 && s[kk]) return s[kk]; return ''; }
+  function r2(label, val) { return val ? '<dt>' + esc(label) + '</dt><dd>' + esc(val) + '</dd>' : ''; }
+  function sec(cls, title, inner) { return inner ? '<section class="egsec ' + cls + '"><h4>' + esc(title) + '</h4><div class="egbody"><dl class="tdl">' + inner + '</dl></div></section>' : ''; }
   function trOpen(kp) { try { var r = TR.kpSet()[String(kp || '').replace(/\D/g, '')]; if (r != null) TR.buka(r); else alert('Guru ini tiada dalam data eOperasi (mungkin dari luar Pahang).'); } catch (e) { alert('Tracer tidak tersedia.'); } }
 
   /* ---- senarai PPD untuk tapis (keluar/antara = asal; masuk = dipohon) ---- */
@@ -118,7 +121,7 @@ var EGT = (function () {
       if (modul === 'masuk' && notaOf(x).jb) tag += '<span class="chip ln">🔗 Token</span> ';
       if (pasanganBersama(x)) tag += '<span class="chip p">👫 Bersama</span> ';
       if (kurang2Tahun(x)) tag += '<span class="chip red">&lt;2 thn</span> ';
-      return '<button class="tres" type="button" data-eno="' + esc(x.no_permohonan) + '"><b>' + esc(d.nama || x.no_permohonan) + '</b>' +
+      return '<button class="tres' + (k ? ' st-' + k : '') + '" type="button" data-eno="' + esc(x.no_permohonan) + '"><b>' + esc(d.nama || x.no_permohonan) + '</b>' +
         '<span>' + esc(x.no_permohonan) + ' · ' + esc(d.opsyen || d.subjek || '') + '</span>' +
         '<span>' + esc(d.sekolah_asal || '') + ' · ' + esc(d.ppd_asal || '') + (modul !== 'antara daerah' ? '' : ' → ' + esc(d.ppd_dipohon || '')) + '</span>' +
         '<em>' + kepBadge(k) + ' ' + tag + '</em></button>';
@@ -145,21 +148,25 @@ var EGT = (function () {
       '<div class="sub">' + esc(d.sekolah_asal || '') + ' · ' + esc(d.ppd_asal || '') + '</div>' +
       '<div style="margin-top:6px">' + (isToken(x) ? '<span class="chip gold">TOKEN</span> ' : '') + (pas ? '<span class="chip p">👫 Permohonan bersama: ' + esc(pas.data.nama || pas.no_permohonan) + '</span> ' : '') + (k2 ? '<span class="chip red">Khidmat &lt; 2 tahun</span>' : '') + '</div></div></section>';
 
-    var imp = impak(d);
-    h += '<div class="tgrid2"><section class="tcard"><h3><svg class="ico"><use href="#i-brief"/></svg>Butiran</h3><dl class="tdl">' +
-      row('Opsyen (dominan)', d.opsyen) + row('Subjek', d.subjek) + row('Kategori guru', d.jenis_guru) +
-      (jenis === 'antara daerah' ? row('Dari PPD → Ke PPD', (d.ppd_asal || '-') + ' → ' + (d.ppd_dipohon || '-')) : row('PPD dipohon', d.ppd_dipohon)) +
-      (jenis === 'masuk' ? row('Persetujuan tukar PPD', d.persetujuan_ppd) : '') +
-      row('Tarikh lantikan pertama', tl ? (tl + (k2 ? '  ⚠ <2 tahun' : '')) : '-') +
-      (stat ? row('Status / taraf', stat) : '') + row('Sebab mohon', d.alasan) + '</dl>' +
-      (imp ? '<div class="why ' + imp[0] + '"><svg class="ico"><use href="#i-warn"/></svg><span>' + esc(imp[1]) + '</span></div>' : '') +
-      (k2 ? '<div class="why bad"><svg class="ico"><use href="#i-warn"/></svg><span>Tempoh perkhidmatan kurang 2 tahun — semak kelayakan.</span></div>' : '') + '</section>';
-
-    var pant = '';
-    if (jenis === 'keluar') pant = row('Negeri penerima', sval(st, 'PELULUS MASUK')) + row('KPM 1', sval(st, 'PENGESAH KPM 1'));
-    else if (jenis === 'masuk') pant = row('Negeri asal', sval(st, 'PELULUS KELUAR')) + row('KPM 1', sval(st, 'PENGESAH KPM 1'));
-    else pant = row('PPD asal', sval(st, 'PENGESAH')) + row('PPD penerima', sval(st, 'PPD PENERIMA')) + row('Penyemak AD', sval(st, 'PENYEMAK ANTARA DAERAH'));
-    h += '<section class="tcard"><h3><svg class="ico"><use href="#i-lock"/></svg>Status rasmi (pantau)</h3><dl class="tdl">' + (pant || '<dt>-</dt><dd>-</dd>') + '</dl></section></div>';
+    var imp = impak(d); function g(n) { return sv(x, n); }
+    h += sec('c-blue', 'Maklumat guru',
+      r2('Nama', d.nama) + r2('No. KP', d.kp) + r2('Jantina', g('JANTINA')) + r2('Bangsa', g('BANGSA')) + r2('Agama', g('AGAMA')) + r2('Gred jawatan', g('GRED JAWATAN') || g('GRED HAKIKI')) + r2('Jenis guru', d.jenis_guru || g('JENIS GURU')));
+    h += sec('c-purple', 'Opsyen & akademik',
+      r2('Opsyen dominan', d.opsyen) + r2('Opsyen akademik 1', g('OPSYEN AKADEMIK I')) + r2('Opsyen akademik 2', g('OPSYEN AKADEMIK 2')) + r2('Pengkhususan', g('PENGKHUSUSAN ISM')) + r2('Kelulusan ikhtisas', g('KELULUSAN IKHTISAS')) + r2('Subjek diajar', [g('MATA PELAJARAN AKADEMIK 1'), g('MATA PELAJARAN AKADEMIK 2'), g('MATA PELAJARAN AKADEMIK 3')].filter(Boolean).join(', ')));
+    var permo = (jenis === 'antara daerah')
+      ? r2('Dari PPD', d.ppd_asal) + r2('Ke PPD', g('KE PPD') || d.ppd_dipohon) + r2('Ke PPD 2', g('KE PPD 2'))
+      : r2('Dari negeri', g('DARI NEGERI')) + r2('Ke negeri', d.ke_negeri || g('KE NEGERI')) + r2('PPD dipohon', d.ppd_dipohon || g('PPD DIPOHON')) + r2('PPD dipohon 2', g('PPD DIPOHON 2')) + r2('PPD dipohon 3', g('PPD DIPOHON 3')) + r2('Persetujuan tukar PPD', d.persetujuan_ppd || g('PERSETUJUAN TUKAR PPD'));
+    h += sec('c-teal', 'Permohonan & destinasi', r2('No. permohonan', x.no_permohonan) + r2('Jenis', jenis.toUpperCase()) + r2('Kategori', katOf(x) === 'r' ? 'Rendah' : 'Menengah') + permo + r2('Sesi', g('SESI LULUS') || g('SESI PERTUKARAN')));
+    h += sec('c-amber', 'Perkhidmatan & status', r2('Tarikh lantikan pertama', tl) + r2('Lama bertugas negeri', g('LAMA BERTUGAS NEGERI') || g('LAMA BERTUGAS DINEGERI SEKARANG')) + r2('Lama bertugas daerah', g('LAMA BERTUGAS DAERAH') || g('LAMA BERTUGAS DIDAERAH SEKARANG')) + r2('Taraf / status', stat) + (k2 ? '<dt>Amaran</dt><dd style="color:#C92A2A">Khidmat &lt; 2 tahun</dd>' : ''));
+    h += sec('c-coral', 'Sebab & wajaran', r2('Alasan mohon', d.alasan || g('ALASAN 1')) + r2('Wajaran', g('WAJARAN')) + r2('Catatan', g('CATATAN')));
+    if (pas || d.pasangan_kp || g('NAMA PASANGAN')) h += sec('c-pink', 'Pasangan', r2('Nama pasangan', d.pasangan_nama || g('NAMA PASANGAN')) + r2('No. KP pasangan', d.pasangan_kp) + (pas ? '<dt>Permohonan bersama</dt><dd>' + esc(pas.data.nama || pas.no_permohonan) + ' (' + esc(pas.jenis) + ')</dd>' : ''));
+    var pant = (jenis === 'keluar') ? r2('Negeri penerima', sval(st, 'PELULUS MASUK')) + r2('KPM 1', sval(st, 'PENGESAH KPM 1'))
+      : (jenis === 'masuk') ? r2('Negeri asal', sval(st, 'PELULUS KELUAR')) + r2('KPM 1', sval(st, 'PENGESAH KPM 1'))
+      : r2('PPD asal', sval(st, 'PENGESAH')) + r2('PPD penerima', sval(st, 'PPD PENERIMA')) + r2('Penyemak AD', sval(st, 'PENYEMAK ANTARA DAERAH'));
+    h += sec('c-gray', 'Status rasmi (pantau)', pant || '<dt>-</dt><dd>-</dd>');
+    h += '<section class="egsec c-green"><h4>Impak BSKG</h4><div class="egbody">' +
+      (imp ? '<div class="why ' + imp[0] + '"><svg class="ico"><use href="#i-warn"/></svg><span>' + esc(imp[1]) + '</span></div>' : '<div class="sub">Tiada padanan BSKG untuk opsyen ini.</div>') +
+      (k2 ? '<div class="why bad" style="margin-top:8px"><svg class="ico"><use href="#i-warn"/></svg><span>Tempoh perkhidmatan kurang 2 tahun — semak kelayakan.</span></div>' : '') + '</div></section>';
 
     /* Jual beli */
     if (jenis === 'masuk') {
@@ -195,6 +202,6 @@ var EGT = (function () {
     });
   }
 
-  try { var sv = localStorage.getItem('pgp_egt_lvl_' + ((USER && USER.emel) || '')); if (sv === 'r' || sv === 'm') lvl = sv; } catch (e) {}
+  try { var svLvl = localStorage.getItem('pgp_egt_lvl_' + ((USER && USER.emel) || '')); if (svLvl === 'r' || svLvl === 'm') lvl = svLvl; } catch (e) {}
   return { render: render, reset: reset };
 })();

@@ -66,6 +66,14 @@ var BSKG = (function () {
     if (!hit.length) return null;
     var s=0; hit.forEach(function(x){ s+=cb(x); }); return s;
   }
+  function bcPPD(subjek, ppd) {   // {b,c} dijumlah — untuk laporan eGTukar (% sebelum/selepas)
+    if (!subjek) return null;
+    var u = String(subjek).toUpperCase();
+    var pp = (R['bskg_r_ppd']||[]).concat(R['bskg_m_ppd']||[]);
+    var hit = pp.filter(function(x){ return !skipJum(x.jawatan_opsyen) && String(x.jawatan_opsyen||'').toUpperCase().indexOf(u.slice(0,6))>-1 && (!ppd || ppdName(x).toUpperCase().indexOf(String(ppd).toUpperCase().replace('PPD ',''))>-1); });
+    if (!hit.length) return null;
+    var b=0,c=0; hit.forEach(function(x){ b+=f(x.B_keperluan); c+=f(x.C_jum); }); return {b:b,c:c};
+  }
   function opsyenList(){ var pp=R['bskg_'+lvl+'_ppd']||[], seen={}, out=[]; pp.forEach(function(x){ var o=x.jawatan_opsyen||''; if(o&&!skipJum(o)&&!seen[o]){seen[o]=1;out.push(o);} }); return out; }
   function ppdList(){ var pp=R['bskg_'+lvl+'_ppd']||[], seen={}, out=[]; pp.forEach(function(x){ var p=ppdName(x); if(p&&!seen[p]){seen[p]=1;out.push(p);} }); return out.sort(); }
   function adaT6(){ return (R['bskg_'+lvl+'_ppd']||[]).some(function(x){ return !skipJum(x.jawatan_opsyen) && isT6(x.jawatan_opsyen); }); }
@@ -375,5 +383,5 @@ var BSKG = (function () {
     w.document.close(); w.focus(); setTimeout(function(){ try{ w.print(); }catch(e){} }, 400);
   }
   function cssq(s){ return String(s).replace(/"/g,'\\"'); }
-  return { muat:muat, render:render, setBSKG:setBSKG, cbPPD:cbPPD };
+  return { muat:muat, render:render, setBSKG:setBSKG, cbPPD:cbPPD, bcPPD:bcPPD };
 })();

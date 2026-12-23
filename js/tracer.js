@@ -558,7 +558,12 @@ var TR = (function () {
   function buka(r) {                 // dibuka dari SULUH GURU
     dariS = { y: window.scrollY }; jejak = []; cur = r; q = v(r, 'NAMA'); tukarTab('T');
   }
-  return { render: render, buka: buka, kpSet: kpSet, pasBaru: function () { balik = null; }, lupaSuluh: function () { dariS = null; },
+  function info(kp) {   // untuk eGTukar: cari guru Pahang ikut No. KP → taraf, jenis lantikan, tarikh lantikan pertama
+    var r = kpSet()[String(kp || '').replace(/\D/g, '')];
+    if (r == null) return null;
+    return { r: r, taraf: v(r, 'TARAF JAWATAN'), lantikan: v(r, 'JENIS LANTIKAN'), tarikhLantik: v(r, 'TARIKH LANTIKAN PERTAMA'), ppd: v(r, 'PPD'), sekolah: v(r, 'NAMA SEKOLAH') };
+  }
+  return { render: render, buka: buka, kpSet: kpSet, info: info, pasBaru: function () { balik = null; }, lupaSuluh: function () { dariS = null; },
            baru: function () { cache = null; kpPeta = null; ppdSet = null; balik = null; cur = -1; q = ''; jejak = []; dariS = null; } };
 })();
 

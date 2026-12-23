@@ -203,6 +203,8 @@ button.gc:hover{border-color:var(--pri);transform:translateY(-2px);box-shadow:0 
 .why.bad{background:#FFF5F5;color:#C92A2A;border-left-color:#FA5252} .why.bad .ico{color:#E03131}
 .why.gold{background:#FFF9DB;color:#8C6A00;border-left-color:#F6C445} .why.gold .ico{color:#E8A200}
 .chip.gold{background:#FFF3BF;color:#8C6A00}
+.egchk{display:flex;gap:8px;align-items:flex-start;font-size:13px;margin-bottom:10px;color:var(--ink);cursor:pointer;line-height:1.5}
+.egchk input{margin-top:3px;flex:none}
 .trc{margin-top:12px;background:#F76707;color:#fff;border-color:#F76707} .trc:hover{background:#E8590C}
 @media (max-width:480px){ .hsw .n{font-size:22px} .hsw button{padding:10px 12px} }
 

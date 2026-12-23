@@ -53,7 +53,7 @@ var BSKG = (function () {
   function ppdSenarai(){ if(window.DATA && DATA.ppd && DATA.ppd.length) return DATA.ppd.map(function(p){return String(p).replace(/^PPD\s+/i,'');}).sort(); return ppdList(); }
   function cb(x){ return f(x.C_jum)-f(x.B_keperluan); }   /* tepat: tiada pembulatan */
   function hv(x){ var n=Math.round((+x||0)*100)/100; return (n>0?'+':'')+(n===Math.round(n)?Math.round(n):n.toFixed(2)); }   /* heatmap: bertanda, 2dp bila pecahan */
-  function stBadge(d){ var n=Math.round((+d||0)*100)/100; if(n<0)return '<span class="stb k">Kurang '+fi(-n)+'</span>'; if(n>0)return '<span class="stb l">Lebih '+fi(n)+'</span>'; return '<span class="stb c">Cukup</span>'; }
+  function stBadge(d){ var n=Math.round((+d||0)*100)/100; if(n<0)return '<span class="stb k">&lt;</span>'; if(n>0)return '<span class="stb l">&gt;</span>'; return '<span class="stb c">=</span>'; }
   function pct(c,b){ return b>0 ? (c/b*100) : 0; }
   function pctCell(c,b){ var p=pct(c,b); var cls=p<85?'neg':p<98?'warn':'pos'; return '<span class="'+cls+'">'+p.toFixed(2)+'%</span>'; }
   function d2(x){ return Math.round((+x||0)*100)/100; }
@@ -158,8 +158,8 @@ var BSKG = (function () {
   function selKV(label,id,opts,val){ return '<div class="fld"><label>'+label+'</label><select id="'+id+'">'+opts.map(function(o){return '<option value="'+o[0]+'"'+(o[0]===val?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select></div>'; }
 
   /* ================= Mini BSKG ================= */
-  function detTab(arr){ return '<table class="bt sub"><thead><tr><th>Opsyen / Jawatan</th><th>Keperluan</th><th>Pengisian</th><th>Status</th></tr></thead><tbody>'+
-      arr.map(function(d){ return '<tr><td>'+esc(opNm(d.op))+(d.jaw?' <span class="tagn ln">berjawatan</span>':'')+'</td><td>'+f2(d.b)+'</td><td>'+fi(d.c)+'</td><td>'+stBadge(d.c-d.b)+'</td></tr>'; }).join('')+'</tbody></table>'; }
+  function detTab(arr){ return '<table class="bt sub"><thead><tr><th>Opsyen / Jawatan</th><th>Keperluan</th><th>Pengisian</th><th>%</th><th>Status</th></tr></thead><tbody>'+
+      arr.map(function(d){ return '<tr><td>'+esc(opNm(d.op))+(d.jaw?' <span class="tagn ln">berjawatan</span>':'')+'</td><td>'+f2(d.b)+'</td><td>'+fi(d.c)+'</td><td>'+pctCell(d.c,d.b)+'</td><td>'+stBadge(d.c-d.b)+'</td></tr>'; }).join('')+'</tbody></table>'; }
   function binaSekolah(){
     var rows = R['bskg_'+lvl+'_sek'] || [], subU = fM.subjek.toUpperCase();
     var map={}, order=[];
@@ -185,14 +185,18 @@ var BSKG = (function () {
     return list.slice().sort(function(a,b){ var ka=key(a),kb=key(b); if(typeof ka==='string') return fM.sortD*ka.localeCompare(kb); return fM.sortD*(ka-kb); });
   }
   function thSort(c,t,grp){ var on=fM.sortC===c; return '<th class="'+(grp||'')+' sortable'+(on?' on':'')+'" data-sc="'+c+'">'+t+'<span class="sar">'+(on?(fM.sortD>0?'▲':'▼'):'')+'</span></th>'; }
-  function miniHead(){ return '<colgroup><col style="width:28%"><col style="width:10%"><col style="width:10%"><col style="width:16%"><col style="width:10%"><col style="width:10%"><col style="width:16%"></colgroup><thead><tr>'+thSort('nama','Sekolah / Unit')+'<th colspan="3" class="hdn">DALAM NORMA</th><th colspan="3" class="hln">LUAR NORMA</th></tr>'+
-    '<tr><th class="sortable" style="visibility:hidden"></th>'+thSort('dnb','Keperluan','grp-dn')+thSort('dnc','Pengisian','grp-dn')+thSort('dns','Status','grp-dn')+thSort('lnb','Keperluan','grp-ln')+thSort('lnc','Pengisian','grp-ln')+thSort('lns','Status','grp-ln')+'</tr></thead>'; }
+  function miniHead(){ return '<colgroup><col style="width:20%"><col style="width:8%"><col style="width:8%"><col style="width:10%"><col style="width:9%"><col style="width:8%"><col style="width:8%"><col style="width:10%"><col style="width:9%"></colgroup><thead><tr>'+thSort('nama','Sekolah / Unit')+'<th colspan="4" class="hdn">DALAM NORMA</th><th colspan="4" class="hln">LUAR NORMA</th></tr>'+
+    '<tr><th class="sortable" style="visibility:hidden"></th>'+thSort('dnb','Keperluan','grp-dn')+thSort('dnc','Pengisian','grp-dn')+'<th class="grp-dn">%</th>'+thSort('dns','Status','grp-dn')+thSort('lnb','Keperluan','grp-ln')+thSort('lnc','Pengisian','grp-ln')+'<th class="grp-ln">%</th>'+thSort('lns','Status','grp-ln')+'</tr></thead>'; }
   function sekBaris(s,i){ var dd=s.dn.c-s.dn.b, ld=s.ln.c-s.ln.b;
     return '<tr class="exp" data-i="'+i+'"><td class="snm">'+esc(s.nama)+' <span class="kodx">'+esc(s.kod)+'</span></td>'+
-      '<td class="grp-dn clik" data-dn="'+i+'"><span class="caret"></span>'+f2(s.dn.b)+'</td><td class="grp-dn clik" data-dn="'+i+'">'+fi(s.dn.c)+'</td><td class="grp-dn clik" data-dn="'+i+'">'+stBadge(dd)+'</td>'+
-      '<td class="grp-ln clik" data-ln="'+i+'"><span class="caret"></span>'+f2(s.ln.b)+'</td><td class="grp-ln clik" data-ln="'+i+'">'+fi(s.ln.c)+'</td><td class="grp-ln clik" data-ln="'+i+'">'+stBadge(ld)+'</td></tr>'+
-      '<tr class="detail hide" data-dd="'+i+'"><td colspan="7"><div class="detwrap"><div class="dethd grp-dn">DALAM NORMA — '+esc(s.nama)+'</div>'+(s.dnD.length?detTab(s.dnD):'<p class="nil">Tiada butiran Dalam Norma.</p>')+'</div></td></tr>'+
-      '<tr class="detail hide" data-dl="'+i+'"><td colspan="7"><div class="detwrap"><div class="dethd grp-ln">LUAR NORMA — '+esc(s.nama)+'</div>'+(s.lnD.length?detTab(s.lnD):'<p class="nil">Tiada butiran Luar Norma.</p>')+'</div></td></tr>'; }
+      '<td class="grp-dn clik" data-dn="'+i+'"><span class="caret"></span>'+f2(s.dn.b)+'</td><td class="grp-dn clik" data-dn="'+i+'">'+fi(s.dn.c)+'</td><td class="grp-dn clik" data-dn="'+i+'">'+pctCell(s.dn.c,s.dn.b)+'</td><td class="grp-dn clik" data-dn="'+i+'">'+stBadge(dd)+'</td>'+
+      '<td class="grp-ln clik" data-ln="'+i+'"><span class="caret"></span>'+f2(s.ln.b)+'</td><td class="grp-ln clik" data-ln="'+i+'">'+fi(s.ln.c)+'</td><td class="grp-ln clik" data-ln="'+i+'">'+pctCell(s.ln.c,s.ln.b)+'</td><td class="grp-ln clik" data-ln="'+i+'">'+stBadge(ld)+'</td></tr>'+
+      '<tr class="detail hide" data-dd="'+i+'"><td colspan="9"><div class="detwrap"><div class="dethd grp-dn">DALAM NORMA — '+esc(s.nama)+'</div>'+(s.dnD.length?detTab(s.dnD):'<p class="nil">Tiada butiran Dalam Norma.</p>')+'</div></td></tr>'+
+      '<tr class="detail hide" data-dl="'+i+'"><td colspan="9"><div class="detwrap"><div class="dethd grp-ln">LUAR NORMA — '+esc(s.nama)+'</div>'+(s.lnD.length?detTab(s.lnD):'<p class="nil">Tiada butiran Luar Norma.</p>')+'</div></td></tr>'; }
+  function jumBaris(list){ var db=0,dc=0,lb=0,lc=0; list.forEach(function(s){db+=s.dn.b;dc+=s.dn.c;lb+=s.ln.b;lc+=s.ln.c;});
+    return '<tr class="jum"><td class="snm">JUMLAH</td>'+
+      '<td class="grp-dn">'+f2(db)+'</td><td class="grp-dn">'+fi(dc)+'</td><td class="grp-dn">'+pctCell(dc,db)+'</td><td class="grp-dn">'+stBadge(dc-db)+'</td>'+
+      '<td class="grp-ln">'+f2(lb)+'</td><td class="grp-ln">'+fi(lc)+'</td><td class="grp-ln">'+pctCell(lc,lb)+'</td><td class="grp-ln">'+stBadge(lc-lb)+'</td></tr>'; }
   function wireMini(){
     qa('[data-sc]',$('bView')).forEach(function(th){ th.onclick=function(){ var c=th.dataset.sc; if(fM.sortC===c)fM.sortD=-fM.sortD; else{fM.sortC=c;fM.sortD=1;} mini(); }; });
     qa('[data-dn]',$('bView')).forEach(function(c){ c.onclick=function(){ var i=c.dataset.dn; qa('[data-dd="'+i+'"]',$('bView'))[0].classList.toggle('hide'); var row=qa('.exp[data-i="'+i+'"]',$('bView'))[0]; if(row)row.classList.toggle('dnopen'); }; });
@@ -206,8 +210,8 @@ var BSKG = (function () {
       list=susun(list);
       var cap=600, shown=list.slice(0,cap);
       var h='<p class="hint">'+(fM.ppd?('Daerah <b>'+esc(fM.ppd)+'</b> — '):'')+fmt(list.length)+' sekolah. Klik tajuk lajur untuk <b>susun</b>; klik bahagian Dalam/Luar Norma untuk kembang.</p>'+
-        '<div style="overflow-x:auto"><table class="bt mini" style="table-layout:fixed;width:100%;min-width:900px">'+miniHead()+'<tbody>'+
-        shown.map(function(s,i){return sekBaris(s,i);}).join('')+'</tbody></table></div>'+
+        '<div style="overflow-x:auto"><table class="bt mini" style="table-layout:fixed;width:100%;min-width:1000px">'+miniHead()+'<tbody>'+
+        shown.map(function(s,i){return sekBaris(s,i);}).join('')+jumBaris(list)+'</tbody></table></div>'+
         (list.length>cap?'<p class="nil">Dipaparkan '+cap+' sekolah pertama. Guna tapisan untuk tepat.</p>':'');
       $('bView').innerHTML=h; wireMini(); return;
     }
@@ -216,14 +220,14 @@ var BSKG = (function () {
     list.forEach(function(s){ var p=s.ppd||'(Tiada padanan)'; if(!byP[p]){byP[p]={ppd:p,dn:{b:0,c:0},ln:{b:0,c:0},sek:[]};pOrder.push(p);} var g=byP[p]; g.dn.b+=s.dn.b;g.dn.c+=s.dn.c;g.ln.b+=s.ln.b;g.ln.c+=s.ln.c; g.sek.push(s); });
     pOrder.sort();
     var h='<p class="hint">Klik <b>daerah</b> untuk lihat sekolahnya. Klik tajuk lajur untuk susun sekolah dalam daerah. '+pOrder.length+' daerah · '+fmt(list.length)+' sekolah.</p>'+
-      '<div style="overflow-x:auto"><table class="bt mini" style="table-layout:fixed;width:100%;min-width:900px">'+miniHead()+'<tbody>';
+      '<div style="overflow-x:auto"><table class="bt mini" style="table-layout:fixed;width:100%;min-width:1000px">'+miniHead()+'<tbody>';
     pOrder.forEach(function(p){ var g=byP[p], dd=g.dn.c-g.dn.b, ld=g.ln.c-g.ln.b, ob=!!fM.buka[p];
       h+='<tr class="dgrp'+(ob?' open':'')+'" data-dp="'+esc(p)+'"><td class="snm"><span class="caret"></span>'+esc(p)+' <span class="kodx">'+g.sek.length+' sekolah</span></td>'+
-        '<td class="grp-dn">'+f2(g.dn.b)+'</td><td class="grp-dn">'+fi(g.dn.c)+'</td><td class="grp-dn">'+stBadge(dd)+'</td>'+
-        '<td class="grp-ln">'+f2(g.ln.b)+'</td><td class="grp-ln">'+fi(g.ln.c)+'</td><td class="grp-ln">'+stBadge(ld)+'</td></tr>';
+        '<td class="grp-dn">'+f2(g.dn.b)+'</td><td class="grp-dn">'+fi(g.dn.c)+'</td><td class="grp-dn">'+pctCell(g.dn.c,g.dn.b)+'</td><td class="grp-dn">'+stBadge(dd)+'</td>'+
+        '<td class="grp-ln">'+f2(g.ln.b)+'</td><td class="grp-ln">'+fi(g.ln.c)+'</td><td class="grp-ln">'+pctCell(g.ln.c,g.ln.b)+'</td><td class="grp-ln">'+stBadge(ld)+'</td></tr>';
       if(ob){ susun(g.sek).forEach(function(s,i){ h+=sekBaris(s, p.replace(/[^A-Za-z0-9]/g,'')+'_'+i); }); }
     });
-    h+='</tbody></table></div>';
+    h+=jumBaris(list)+'</tbody></table></div>';
     $('bView').innerHTML=h;
     qa('[data-sc]',$('bView')).forEach(function(th){ th.onclick=function(){ var c=th.dataset.sc; if(fM.sortC===c)fM.sortD=-fM.sortD; else{fM.sortC=c;fM.sortD=1;} mini(); }; });
     qa('[data-dp]',$('bView')).forEach(function(r){ r.onclick=function(){ var p=r.dataset.dp; fM.buka[p]=!fM.buka[p]; mini(); }; });

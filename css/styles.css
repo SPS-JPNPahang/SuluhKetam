@@ -224,6 +224,7 @@ button.gc:hover{border-color:var(--pri);transform:translateY(-2px);box-shadow:0 
 .statrow{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
 .statbox{flex:1;min-width:90px;background:var(--card,#1b2436);border:1px solid var(--line);border-radius:12px;padding:10px 12px;text-align:center}
 .statn{font-size:24px;font-weight:700;margin-top:4px}
+.bt.mini tr.jum td{font-weight:700;background:rgba(120,140,200,.16);border-top:2px solid var(--line)}
 .tres.st-setuju{border-color:#97C459;border-left:4px solid #639922;background:#EAF3DE}
 .tres.st-kiv{border-color:#EF9F27;border-left:4px solid #BA7517;background:#FAEEDA}
 .tres.st-tidak{border-color:#85B7EB;border-left:4px solid #185FA5;background:#E6F1FB}

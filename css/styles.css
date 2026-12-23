@@ -738,8 +738,10 @@ body.penuh .side{ display:none; }
 .egdone{border-style:dashed}
 .egpjj{margin-top:4px}
 .tcard .tdl dd.bad{color:var(--red,#C92A2A);font-weight:800}
+
 .pkhead{display:flex;gap:6px;margin-bottom:6px}
 .pkhead .btn.sm{flex:1;justify-content:center;padding:5px 8px;font-size:12px}
+
 /* ===== Animasi ketam (log masuk / muat naik data) ===== */
 .ketamspin{display:inline-flex;align-items:center;justify-content:center;width:52px;height:52px;color:var(--pri);animation:ketamSpin 1.15s linear infinite}
 .ketamspin .ketam{width:100%;height:100%}

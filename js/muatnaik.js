@@ -143,12 +143,15 @@ function parseEgt(teks, jenis) {
   var trs = [], re = /<tr[^>]*>([\s\S]*?)<\/tr>/gi, m;
   while ((m = re.exec(teks))) trs.push(m[1]);
   if (trs.length < 2) throw new Error('Jadual eGTukar tidak dijumpai.');
-  var r0 = egtCells(trs[0]), two = r0.some(function (c) { return c[2] >= 2; }), hdr = [], grpEnd = -1, ds;
+  // header 2-baris dikesan ikut COLSPAN>=2 (sel kumpulan spt "MATAPELAJARAN AJAR" yg merentang sub-lajar).
+  // rowspan TIDAK digunakan: fail KELUAR ada 1 sel rowspan tunggal yg dulu tersilap picu mod 2-baris
+  // lalu baris DATA pertama dimakan sbg sub-header → semua lajur tersasar.
+  var r0 = egtCells(trs[0]), two = r0.some(function (c) { return c[1] >= 2; }), hdr = [], grpEnd = -1, ds;
   if (two) {
     var r1 = egtCells(trs[1]), j1 = 0;
     r0.forEach(function (c) {
-      if (c[2] >= 2) { for (var k = 0; k < c[1]; k++) hdr.push(c[0]); }
-      else { for (var k = 0; k < c[1]; k++) { hdr.push((c[0] + ' ' + ((r1[j1] || [''])[0])).trim()); j1++; } grpEnd = hdr.length; }
+      if (c[1] >= 2) { for (var k = 0; k < c[1]; k++) { hdr.push((c[0] + ' ' + ((r1[j1] || [''])[0])).trim()); j1++; } grpEnd = hdr.length; }
+      else { hdr.push(c[0]); }
     });
     ds = 2;
   } else { hdr = r0.map(function (c) { return c[0]; }); grpEnd = hdr.length; ds = 1; }
@@ -158,11 +161,22 @@ function parseEgt(teks, jenis) {
   // tiada dalam header (cth blok alamat sekolah selepas PPD ASAL dalam fail MASUK) — jadi JANGAN
   // sisip placeholder. Guna ANJAKAN (offset) ikut kedudukan NO. PERMOHONAN: lajur selepas NAMA
   // dialih mengikut offset, lajur sebelum NAMA (BIL/kod/sekolah/PPD asal) kekal.
-  function ix(name) { name = name.toUpperCase(); var i; for (i = 0; i < hdr.length; i++) if (hdr[i].toUpperCase() === name) return i; for (i = 0; i < hdr.length; i++) if (hdr[i].toUpperCase().indexOf(name) > -1) return i; return -1; }
+  function ix(name) { name = name.toUpperCase(); var i; for (i = 0; i < hdr.length; i++) if (hdr[i].toUpperCase() === name) return i; for (i = 0; i < hdr.length; i++) if (hdr[i].toUpperCase().indexOf(name) > -1) return i; var ns = name.replace(/\s+/g, ''); for (i = 0; i < hdr.length; i++) if (hdr[i].toUpperCase().replace(/\s+/g, '').indexOf(ns) > -1) return i; return -1; }
   var iNo = ix('NO. PERMOHONAN'), iNa = ix('NAMA'), iKp = ix('NOMBOR KP BARU'), iSek = ix('NAMA SEKOLAH'), iPpd = ix('PPD ASAL'), iDari = ix('DARI PPD'), iKodS = ix('KOD SEKOLAH'), iJaw = ix('JAWATAN UTAMA'), iDom = ix('OPSYEN DOM'), iSub = ix('MATA PELAJARAN AKADEMIK 1');
   if (iSub < 0) iSub = ix('MATAPELAJARAN AJAR');
   var iPd = ix('PPD DIPOHON'), iKePpd = ix('KE PPD'), iPsj = ix('PERSETUJUAN TUKAR PPD'), iAla = ix('ALASAN 1'), iPasKp = ix('NO_KP PASANGAN'), iPasNm = ix('NAMA PASANGAN'), iTl = ix('TARIKH LANTIKAN PERTAMA'), iJG = ix('JENIS GURU'), iKeNeg = ix('KE NEGERI');
   if (iPasKp < 0) iPasKp = ix('NOKP PASANGAN');
+  if (iPsj < 0) iPsj = ix('PERSETUJUAN');
+  // medan tambahan utk panel eGTukar (semua ikut anchor+offset, selamat utk keluar/masuk/antara)
+  var iGred = ix('GRED JAWATAN'), iJSek = ix('JENIS SEK'), iWaj = ix('WAJARAN'), iCat = ix('CATATAN'),
+      iSKwn = ix('STATUS KAHWIN'), iTKwn = ix('TARIKH KAHWIN'), iPekPas = ix('PEKERJAAN'),
+      iNegKj = ix('NEGERI KERJA'), iBerasing = ix('TEMPOH BERASINGAN'), iSesiP = ix('SESI PERTUKARAN'),
+      iTamat = ix('TARIKH TAMAT PERMOHONAN'), iSetujuPsg = ix('SETUJU BAWA'),
+      iKePd2 = ix('PPD DIPOHON 2'), iLamaN = ix('LAMA BERTUGAS NEGERI'), iLamaD = ix('LAMA BERTUGAS DAERAH'),
+      iOp1 = ix('OPSYEN AKADEMIK I'), iOp2 = ix('OPSYEN AKADEMIK 2'), iPeng = ix('PENGKHUSUSAN'), iKelul = ix('KELULUSAN IKHTISAS');
+  if (iKePd2 < 0) iKePd2 = ix('KE PPD 2'); if (iKePd2 < 0) iKePd2 = ix('PPD POHON 2');
+  if (iLamaN < 0) iLamaN = ix('BERTUGAS DINEGERI'); if (iLamaD < 0) iLamaD = ix('BERTUGAS DIDAERAH');
+  if (iOp2 < 0) iOp2 = ix('OPSYEN AKAMDEMIK 2');
   var stat = []; hdr.forEach(function (h, i) { if (/STATUS|SOKONGAN|ULASAN|DILULUSKAN|PENGESAH/i.test(h) && h) stat.push([h, i]); });
   function cariKP(d) { for (var j=0;j<d.length;j++) if (/^\d{12}$/.test(d[j]) || /^(RF|T|G|TT|PL)\d{5,}$/i.test(d[j])) return j; return -1; }
   function cariNo(d) { for (var j=0;j<d.length;j++) if (/^[A-Za-z]\d{7,}$/.test(d[j])) return j; return -1; }
@@ -191,7 +205,14 @@ function parseEgt(teks, jenis) {
         ppd_dipohon: at(d, iPd, off) || at(d, iKePpd, off), persetujuan_ppd: at(d, iPsj, off),
         ke_negeri: at(d, iKeNeg, off), alasan: at(d, iAla, off), jenis_guru: at(d, iJG, off),
         pasangan_kp: String(at(d, iPasKp, off) || '').replace(/\D/g, ''), pasangan_nama: at(d, iPasNm, off),
-        tarikh_lantik: at(d, iTl, off) } });
+        tarikh_lantik: at(d, iTl, off),
+        gred: at(d, iGred, off), jawatan_utama: at(d, iJaw, off), jenis_sek: at(d, iJSek, off),
+        wajaran: at(d, iWaj, off), catatan: at(d, iCat, off),
+        status_kahwin: at(d, iSKwn, off), tarikh_kahwin: at(d, iTKwn, off), pasangan_kerja: at(d, iPekPas, off),
+        pasangan_negeri_kerja: at(d, iNegKj, off), tempoh_berasingan: at(d, iBerasing, off),
+        sesi: at(d, iSesiP, off), tarikh_tamat: at(d, iTamat, off), setuju_bawa: at(d, iSetujuPsg, off),
+        ke_ppd2: at(d, iKePd2, off), lama_negeri: at(d, iLamaN, off), lama_daerah: at(d, iLamaD, off),
+        opsyen1: at(d, iOp1, off), opsyen2: at(d, iOp2, off), pengkhususan: at(d, iPeng, off), kelulusan: at(d, iKelul, off) } });
   });
   // kategori: ikut baris; baris kosong ambil majoriti fail (1 fail = 1 kategori)
   var vr = 0, vm = 0; out.forEach(function (o) { if (o._kd === 'r') vr++; else if (o._kd === 'm') vm++; });

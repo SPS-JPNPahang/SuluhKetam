@@ -7,9 +7,10 @@
    ============================================================ */
 var BSKG = (function () {
   var R = {}, sub = 'mini', lvl = 'r';
-  var fM = { subjek:'', dn:true, ln:true, jenis:'semua', status:'semua', ppd:'', q:'', sortC:'', sortD:1, buka:{} };
+  var fM = { subMul:{}, dn:true, ln:true, jenis:'semua', status:'semua', ppd:'', q:'', sortC:'', sortD:1, buka:{} };
   var fH = { teras:true, elektif:false, lain:false, t6:false };
   var cal = { op:'', total:0, perOp:{}, gb:{} };
+  var cxT;   /* pemasa debounce input jumlah guru (cX) — benarkan taip penuh dulu */
   var cacheSek = {};
   function qa(s,e){ return [].slice.call((e||document).querySelectorAll(s)); }
   function num(x){ return Math.round(+x||0); }
@@ -53,7 +54,7 @@ var BSKG = (function () {
   function ppdSenarai(){ if(window.DATA && DATA.ppd && DATA.ppd.length) return DATA.ppd.map(function(p){return String(p).replace(/^PPD\s+/i,'');}).sort(); return ppdList(); }
   function cb(x){ return f(x.C_jum)-f(x.B_keperluan); }   /* tepat: tiada pembulatan */
   function hv(x){ var n=Math.round((+x||0)*100)/100; return (n>0?'+':'')+(n===Math.round(n)?Math.round(n):n.toFixed(2)); }   /* heatmap: bertanda, 2dp bila pecahan */
-  function stBadge(d){ var n=Math.round((+d||0)*100)/100; if(n<0)return '<span class="stb k">&lt;</span>'; if(n>0)return '<span class="stb l">&gt;</span>'; return '<span class="stb c">=</span>'; }
+  function stBadge(d){ var n=Math.round((+d||0)*100)/100; var t=(n>0?'+':'')+n.toFixed(2); if(n<0)return '<span class="stb k">'+t+'</span>'; if(n>0)return '<span class="stb l">'+t+'</span>'; return '<span class="stb c">'+t+'</span>'; }
   function pct(c,b){ return b>0 ? (c/b*100) : 0; }
   function pctCell(c,b){ var p=pct(c,b); var cls=p<85?'neg':p<98?'warn':'pos'; return '<span class="'+cls+'">'+p.toFixed(2)+'%</span>'; }
   function d2(x){ return Math.round((+x||0)*100)/100; }
@@ -131,7 +132,12 @@ var BSKG = (function () {
   function filterPanel(){
     var h = '<h3>TAPISAN</h3>'+lvlSeg();
     if (sub==='mini'){
-      var ops = opsyenList(); h+='<div class="fld"><label>SUBJEK / OPSYEN</label><select id="fmSub"><option value="">— Semua —</option>'+ops.map(function(o){return '<option value="'+esc(o)+'"'+(o===fM.subjek?' selected':'')+'>'+esc(opNm(o))+'</option>';}).join('')+'</select></div>';
+      var ops = opsyenList(), nsel=Object.keys(fM.subMul).length;
+      h+='<div class="fld"><label>SUBJEK / OPSYEN'+(nsel?' <span class="tv">'+nsel+' dipilih</span>':'')+'</label>'+
+        '<div class="pkhead"><button class="btn ghost sm" id="fmSubAll" type="button">Tanda semua</button><button class="btn ghost sm" id="fmSubNone" type="button">Kosongkan</button></div>'+
+        '<input type="search" id="fmSubQ" placeholder="Cari opsyen…" autocomplete="off">'+
+        '<div class="picklist" id="fmSubList">'+(ops.length?ops.map(function(o){return '<label class="pkitem"><input type="checkbox" data-sub="'+esc(o)+'"'+(fM.subMul[o]?' checked':'')+'><span>'+esc(opNm(o))+'</span></label>';}).join(''):'<p class="nil" style="padding:6px">Tiada opsyen.</p>')+'</div>'+
+        '<p class="note2" style="margin:4px 0 0">Tiada tanda = semua opsyen. Tanda satu atau lebih untuk tapis.</p></div>';
       h+='<div class="fld"><label>NORMA</label><div class="chips2"><label><input type="checkbox" id="fmDN" '+(fM.dn?'checked':'')+'>Dalam Norma</label><label><input type="checkbox" id="fmLN" '+(fM.ln?'checked':'')+'>Luar Norma</label></div></div>';
       h+=selKV('Jenis','fmJen',[['semua','Semua'],['opsyen','Opsyen mengajar'],['jawatan','Guru Berjawatan']],fM.jenis);
       h+=selKV('Status','fmSt',[['semua','Semua'],['kurang','Kurang guru'],['cukup','Cukup'],['lebih','Lebih guru']],fM.status);
@@ -145,9 +151,12 @@ var BSKG = (function () {
     h+='<button class="reset" id="bReset" type="button">↺ Set semula tapisan</button>';
     $('bflt').innerHTML = h;
     qa('[data-bl]').forEach(function(b){ b.onclick=function(){ lvl=b.dataset.bl; cal.gb={}; cal.perOp={}; cal.op=''; fM.buka={}; render(); }; });
-    $('bReset').onclick=function(){ if(sub==='mini'){fM={subjek:'',dn:true,ln:true,jenis:'semua',status:'semua',ppd:'',q:'',sortC:'',sortD:1,buka:{}};} if(sub==='heat'){ pickSave('heatpick',{}); } if(sub==='kira'){ try{localStorage.removeItem(pickKey('calpick'));}catch(e){} } render(); };
+    $('bReset').onclick=function(){ if(sub==='mini'){fM={subMul:{},dn:true,ln:true,jenis:'semua',status:'semua',ppd:'',q:'',sortC:'',sortD:1,buka:{}};} if(sub==='heat'){ pickSave('heatpick',{}); } if(sub==='kira'){ try{localStorage.removeItem(pickKey('calpick'));}catch(e){} } render(); };
     if (sub==='mini'){
-      $('fmSub').onchange=function(){fM.subjek=this.value;mini();};
+      qa('[data-sub]',$('bflt')).forEach(function(c){ c.onchange=function(){ if(c.checked)fM.subMul[c.dataset.sub]=1; else delete fM.subMul[c.dataset.sub]; mini(); }; });
+      var sq=$('fmSubQ'); if(sq) sq.oninput=function(){ var q=this.value.toUpperCase(); qa('.pkitem',$('bflt')).forEach(function(l){ l.style.display=l.textContent.toUpperCase().indexOf(q)>-1?'':'none'; }); };
+      var sAll=$('fmSubAll'); if(sAll) sAll.onclick=function(){ opsyenList().forEach(function(o){fM.subMul[o]=1;}); filterPanel(); mini(); };
+      var sNone=$('fmSubNone'); if(sNone) sNone.onclick=function(){ fM.subMul={}; filterPanel(); mini(); };
       $('fmDN').onchange=function(){fM.dn=this.checked;mini();}; $('fmLN').onchange=function(){fM.ln=this.checked;mini();};
       $('fmJen').onchange=function(){fM.jenis=this.value;mini();}; $('fmSt').onchange=function(){fM.status=this.value;mini();};
       $('fmPpd').onchange=function(){fM.ppd=this.value;fM.buka={};mini();}; $('fmQ').oninput=function(){fM.q=this.value;mini();};
@@ -161,7 +170,7 @@ var BSKG = (function () {
   function detTab(arr){ return '<table class="bt sub"><thead><tr><th>Opsyen / Jawatan</th><th>Keperluan</th><th>Pengisian</th><th>%</th><th>Status</th></tr></thead><tbody>'+
       arr.map(function(d){ return '<tr><td>'+esc(opNm(d.op))+(d.jaw?' <span class="tagn ln">berjawatan</span>':'')+'</td><td>'+f2(d.b)+'</td><td>'+fi(d.c)+'</td><td>'+pctCell(d.c,d.b)+'</td><td>'+stBadge(d.c-d.b)+'</td></tr>'; }).join('')+'</tbody></table>'; }
   function binaSekolah(){
-    var rows = R['bskg_'+lvl+'_sek'] || [], subU = fM.subjek.toUpperCase();
+    var rows = R['bskg_'+lvl+'_sek'] || [], selU = Object.keys(fM.subMul||{}).map(function(s){return s.toUpperCase();});
     var map={}, order=[];
     rows.forEach(function(x){
       if(skipJum(x.jawatan_opsyen)) return;
@@ -169,7 +178,7 @@ var BSKG = (function () {
       if(sx==='DN'&&!fM.dn) return; if(sx==='LN'&&!fM.ln) return;
       var jaw=isBerjawatan(x.jawatan_opsyen);
       if(fM.jenis==='jawatan'&&!jaw) return; if(fM.jenis==='opsyen'&&jaw) return;
-      if(subU && String(x.jawatan_opsyen||'').toUpperCase().indexOf(subU)<0) return;
+      if(selU.length){ var oU=String(x.jawatan_opsyen||'').toUpperCase(); if(!selU.some(function(s){return oU.indexOf(s)>-1||s.indexOf(oU)>-1;})) return; }
       var k=x.id_sekolah||sekName(x);
       if(!map[k]){ map[k]={kod:x.id_sekolah||'',nama:sekName(x),ppd:sekPpd(x),dn:{b:0,c:0},ln:{b:0,c:0},dnD:[],lnD:[]}; order.push(k); }
       var g=map[k], b=f(x.B_keperluan), c=f(x.C_jum);
@@ -320,7 +329,7 @@ var BSKG = (function () {
       '<table class="bt cal" style="table-layout:fixed;width:100%">'+CALCOL1+'<thead><tr><th>OPSYEN (GAB)</th><th>Keperluan</th><th>Pengisian</th><th>Kurang</th><th>% Awal</th><th>Cadang</th><th>Guru Baharu</th><th>Isi Akhir</th><th>% Akhir</th><th></th></tr></thead><tbody>'+body+
       '</tbody><tfoot><tr class="negeri"><td class="snm">NEGERI</td><td>'+f2(tB)+'</td><td>'+fi(tC)+'</td><td class="'+((tC-tB)<0?'neg':'pos')+'">'+fkur(tC-tB)+'</td><td>'+pctCell(tC,tB)+'</td><td class="pos">—</td><td id="cTotGB">'+fi(tGB)+'</td><td id="cTotIsi">'+fi(tC+tGB)+'</td><td id="cTotPct">'+pctCell(tC+tGB,tB)+'</td><td></td></tr></tfoot></table>';
     $('bView').innerHTML=h;
-    $('cX').oninput=function(){ cal.total=+this.value||0; cal.perOp={}; cal.gb={}; kira1(); };
+    $('cX').oninput=function(){ cal.total=+this.value||0; cal.perOp={}; cal.gb={}; clearTimeout(cxT); cxT=setTimeout(function(){ kira1(); var e=$('cX'); if(e){ e.focus(); try{ e.setSelectionRange(e.value.length,e.value.length); }catch(_){} } },450); };
     qa('[data-ck]',$('bView')).forEach(function(tr){ tr.onclick=function(e){ if(e.target.closest('input,button')) return; var k=tr.dataset.ck; cal.bukaK[k]=!cal.bukaK[k]; kira1(); }; });
     qa('[data-o]',$('bView')).forEach(function(inp){ inp.oninput=function(){ var o=inp.dataset.o; cal.perOp[o]=Math.max(0,+inp.value||0); Object.keys(cal.gb).forEach(function(k){ if(k.indexOf(o+'|')===0) delete cal.gb[k]; }); segar1(); }; });
     qa('[data-go]',$('bView')).forEach(function(btn){ btn.onclick=function(e){ e.stopPropagation(); cal.op=btn.dataset.go; kira(); }; });
@@ -358,7 +367,7 @@ var BSKG = (function () {
       '</tbody><tfoot><tr class="negeri"><td class="snm">JUMLAH OPSYEN</td><td>'+f2(tB)+'</td><td>'+fi(tC)+'</td><td class="'+((tC-tB)<0?'neg':'pos')+'">'+fkur(tC-tB)+'</td><td>'+pctCell(tC,tB)+'</td><td class="pos">—</td><td id="cTotGB">'+fi(tGB)+'</td><td id="cTotIsi">'+fi(tC+tGB)+'</td><td id="cTotPct">'+pctCell(tC+tGB,tB)+'</td></tr></tfoot></table>';
     $('bView').innerHTML=h;
     $('cBack').onclick=function(){ cal.op=''; kira(); };
-    $('cX').oninput=function(){ cal.perOp[op]=Math.max(0,+this.value||0); Object.keys(cal.gb).forEach(function(k){ if(k.indexOf(op+'|')===0) delete cal.gb[k]; }); kira2(); };
+    $('cX').oninput=function(){ cal.perOp[op]=Math.max(0,+this.value||0); Object.keys(cal.gb).forEach(function(k){ if(k.indexOf(op+'|')===0) delete cal.gb[k]; }); clearTimeout(cxT); cxT=setTimeout(function(){ kira2(); var e=$('cX'); if(e){ e.focus(); try{ e.setSelectionRange(e.value.length,e.value.length); }catch(_){} } },450); };
     qa('[data-p]',$('bView')).forEach(function(inp){ inp.oninput=function(){ cal.gb[op+'|'+inp.dataset.p]=Math.max(0,+inp.value||0); segar2(rows); }; });
     segar2(rows);
     function segar2(rows){ var s=0; rows.forEach(function(r){ var gb=+cal.gb[op+'|'+r.ppd]||0; s+=gb; var isi=r.c+gb;

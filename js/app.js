@@ -193,6 +193,7 @@ function logout() { try { localStorage.removeItem('pgp_token'); localStorage.rem
 /* ---- login + boot (webapp): minta log masuk setiap kali (tiada auto-masuk) ---- */
 function mulaSesi() {
   roleGate();
+  if (window.EGT && EGT.reset) EGT.reset();   // eGTukar muat semula dari backend setiap log masuk (tiada cache lama)
   var hl = $('hdLogout'); if (hl) hl.onclick = logout;
   document.body.classList.remove('locked');
   if ($('lBtn')) $('lBtn').disabled = false;
@@ -204,15 +205,16 @@ $('lForm').onsubmit = function (e) {
   var emel = ($('lEmel').value||'').trim(), pass = $('lKod').value;
   if (!emel || !pass) { $('lMsg').style.color=''; $('lMsg').textContent='Isi emel dan kata laluan.'; return; }
   $('lBtn').disabled = true; $('lMsg').style.color='var(--mute)'; $('lMsg').textContent='Log masuk…';
+  mulaMuat();
   apiCall('login', { emel:emel, katalaluan:pass }).then(function (r) {
-    if (!r.ok) { $('lBtn').disabled=false; $('lMsg').style.color=''; $('lMsg').textContent=r.msg||'Gagal log masuk.'; return; }
+    if (!r.ok) { habisMuat(); $('lBtn').disabled=false; $('lMsg').style.color=''; $('lMsg').textContent=r.msg||'Gagal log masuk.'; return; }
     TOKEN=r.token; USER={ emel:emel, nama:r.nama, peranan:r.peranan };
     $('lMsg').textContent='Memuat data…';
     return apiCall('meta', {}).then(function (m) {
       if (!m.ok) throw new Error(m.msg||'Gagal ambil metadata.');
       META=m; return mulaSesi();
     });
-  }).catch(function (e) { $('lBtn').disabled=false; $('lMsg').style.color=''; $('lMsg').textContent='Ralat: '+(e&&e.message||e); });
+  }).catch(function (e) { habisMuat(); $('lBtn').disabled=false; $('lMsg').style.color=''; $('lMsg').textContent='Ralat: '+(e&&e.message||e); });
 };
 if ($('lEmel')) $('lEmel').focus();
 

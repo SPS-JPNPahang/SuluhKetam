@@ -107,7 +107,7 @@ var EGT = (function () {
   function sideHTML() {
     var kira = {}; MODUL.forEach(function (mm) { kira[mm[0]] = (cache || []).filter(function (x) { return x.jenis === mm[0] && katOf(x) === lvl; }).length; });
     var seg = function (arr, val, attr) { return '<div class="seg">' + arr.map(function (a) { return '<button class="sgb' + (a[0] === val ? ' on' : '') + '" ' + attr + '="' + a[0] + '" type="button">' + a[1] + '</button>'; }).join('') + '</div>'; };
-    var h = '<aside class="side egside"><div class="panel flt2"><h3 class="flthd">TAPISAN eGTUKAR</h3>';
+    var h = '<aside class="egside"><div class="panel flt2"><h3 class="flthd">TAPISAN eGTUKAR</h3>';
     h += '<div class="fld"><label>JENIS</label>' + seg(MODUL.map(function (mm) { return [mm[0], mm[1] + ' (' + (kira[mm[0]] || 0) + ')']; }), modul, 'data-mod') + '</div>';
     h += '<div class="fld"><label>KATEGORI</label>' + seg([['r', 'Rendah'], ['m', 'Menengah']], lvl, 'data-lvl') + '</div>';
     h += '<div class="fld"><label>PPD</label><select id="egPpd"><option value="">Semua PPD</option>' + PPD11.map(function (p) { return '<option' + (p === fPpd ? ' selected' : '') + '>' + esc(p) + '</option>'; }).join('') + '</select></div>';
@@ -158,6 +158,7 @@ var EGT = (function () {
   }
 
   function senarai(list) {
+    list = list.slice().sort(function (a, b) { return (+((b.data && b.data.wajaran) || 0)) - (+((a.data && a.data.wajaran) || 0)); });   // wajaran tertinggi dahulu
     var h = '<div class="tbar"><button class="btn grn" id="egBackPpd" type="button"><svg class="ico"><use href="#i-back"/></svg><span>Kad PPD</span></button>' +
       '<h2 style="margin:0 0 0 4px;font-size:16px">' + esc(fPpd) + ' · ' + list.length + ' pemohon</h2></div>';
     if (!list.length) { h += '<div class="empty">Tiada permohonan untuk tapisan ini.</div>'; $('egMain').innerHTML = h; var b0 = $('egBackPpd'); if (b0) b0.onclick = function () { fPpd = ''; var s = $('egPpd'); if (s) s.value = ''; renderMain(); }; return; }
@@ -169,6 +170,7 @@ var EGT = (function () {
       if (pjjFinal(x)) tag += '<span class="chip p">PJJ</span> ';
       if (pasangan(x) || d.pasangan_kp) tag += '<span class="chip p">👫</span> ';
       if (kurang2(x)) tag += '<span class="chip red">&lt;2 thn</span> ';
+      if (d.wajaran) tag += '<span class="chip d">wajaran ' + esc(d.wajaran) + '</span> ';
       return '<button class="tres' + (k ? ' st-' + k : '') + '" type="button" data-eno="' + esc(x.no_permohonan) + '"><b>' + esc(d.nama || x.no_permohonan) + '</b>' +
         '<span>' + esc(x.no_permohonan) + ' · ' + esc(d.opsyen || d.subjek || '') + '</span>' +
         '<span>' + esc(halaTuju(x)) + '</span>' +
@@ -217,7 +219,7 @@ var EGT = (function () {
         : r2('Ke negeri', d.ke_negeri) + r2('PPD dipohon', d.ppd_dipohon) + r2('PPD dipohon 2', d.ke_ppd2) + r2('Persetujuan tukar PPD', d.persetujuan_ppd);
     cards += kad('Hala tuju & permohonan', 'i-up', 'egc-coral', hala + r2('Setuju bawa pasangan', d.setuju_bawa) + r2('Tarikh tamat permohonan', d.tarikh_tamat));
     cards += kad('Akademik', 'i-book', 'egc-purple', r2('Opsyen dominan', d.opsyen) + r2('Opsyen 1', d.opsyen1) + r2('Opsyen 2', d.opsyen2) + r2('Pengkhususan', d.pengkhususan) + r2('Kelulusan ikhtisas', d.kelulusan) + r2('Subjek diajar', d.subjek), true);
-    cards += kad('Sebab & wajaran', 'i-brief', 'egc-gray', r2('Alasan', d.alasan || g('ALASAN 1')) + r2('Catatan / justifikasi', d.catatan || g('CATATAN')), true);
+    cards += kad('Sebab & wajaran', 'i-brief', 'egc-gray', r2('Alasan', d.alasan || g('ALASAN 1')) + r2('Skor wajaran', d.wajaran) + r2('Catatan / justifikasi', d.catatan || g('CATATAN')), true);
     if (kahwin || d.pasangan_kp || pas) cards += kad('Suami / isteri', 'i-pas', 'egc-pink', r2('Nama pasangan', d.pasangan_nama) + r2('No. KP pasangan', d.pasangan_kp) + r2('Pekerjaan', d.pasangan_kerja) + r2('Negeri bertugas', d.pasangan_negeri_kerja) + r2('Tarikh kahwin', d.tarikh_kahwin) + r2('Tempoh berasingan (bln)', d.tempoh_berasingan) + (pas ? '<dt>Permohonan bersama</dt><dd>' + esc(pas.data.nama || pas.no_permohonan) + ' (' + esc(pas.jenis) + ')</dd>' : ''), true);
     if (jenis !== 'masuk') cards += kad('Impak BSKG (C−B)', 'i-book', 'egc-green', bsLine(d), true);
     var pant = (jenis === 'keluar') ? r2('Negeri penerima', sval(st, 'PELULUS MASUK')) + r2('Pelulus keluar', sval(st, 'PELULUS KELUAR')) + r2('Pengesah', sval(st, 'PENGESAH'))

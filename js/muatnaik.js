@@ -139,104 +139,93 @@ function egtCells(tr) {
   }
   return out;
 }
-function parseEgt(teks, jenis) {
+function parseEgt(teks, jenisHint) {
   var trs = [], re = /<tr[^>]*>([\s\S]*?)<\/tr>/gi, m;
   while ((m = re.exec(teks))) trs.push(m[1]);
   if (trs.length < 2) throw new Error('Jadual eGTukar tidak dijumpai.');
-  // header 2-baris dikesan ikut COLSPAN>=2 (sel kumpulan spt "MATAPELAJARAN AJAR" yg merentang sub-lajar).
-  // rowspan TIDAK digunakan: fail KELUAR ada 1 sel rowspan tunggal yg dulu tersilap picu mod 2-baris
-  // lalu baris DATA pertama dimakan sbg sub-header → semua lajur tersasar.
-  var r0 = egtCells(trs[0]), two = r0.some(function (c) { return c[1] >= 2; }), hdr = [], grpEnd = -1, ds;
-  if (two) {
-    var r1 = egtCells(trs[1]), j1 = 0;
-    r0.forEach(function (c) {
-      if (c[1] >= 2) { for (var k = 0; k < c[1]; k++) { hdr.push((c[0] + ' ' + ((r1[j1] || [''])[0])).trim()); j1++; } grpEnd = hdr.length; }
-      else { hdr.push(c[0]); }
-    });
-    ds = 2;
-  } else { hdr = r0.map(function (c) { return c[0]; }); grpEnd = hdr.length; ds = 1; }
-  function drow(tr) { var o = [], re2 = /<t[dh][^>]*>([\s\S]*?)<\/t[dh]>/gi, mm; while ((mm = re2.exec(tr))) o.push(dec(mm[1].replace(/<[^>]+>/g, '')).replace(/\s+/g, ' ').trim()); return o; }
-  var data = []; for (var i = ds; i < trs.length; i++) { var d = drow(trs[i]); if (d.length) data.push(d); }
-  // Header 2-baris sudah dikembang (grup Mata Pelajaran). Data kadang ada lajur TAMBAHAN yang
-  // tiada dalam header (cth blok alamat sekolah selepas PPD ASAL dalam fail MASUK) — jadi JANGAN
-  // sisip placeholder. Guna ANJAKAN (offset) ikut kedudukan NO. PERMOHONAN: lajur selepas NAMA
-  // dialih mengikut offset, lajur sebelum NAMA (BIL/kod/sekolah/PPD asal) kekal.
-  function ix(name) { name = name.toUpperCase(); var i; for (i = 0; i < hdr.length; i++) if (hdr[i].toUpperCase() === name) return i; for (i = 0; i < hdr.length; i++) if (hdr[i].toUpperCase().indexOf(name) > -1) return i; var ns = name.replace(/\s+/g, ''); for (i = 0; i < hdr.length; i++) if (hdr[i].toUpperCase().replace(/\s+/g, '').indexOf(ns) > -1) return i; return -1; }
-  var iNo = ix('NO. PERMOHONAN'), iNa = ix('NAMA'), iKp = ix('NOMBOR KP BARU'), iSek = ix('NAMA SEKOLAH'), iPpd = ix('PPD ASAL'), iDari = ix('DARI PPD'), iKodS = ix('KOD SEKOLAH'), iJaw = ix('JAWATAN UTAMA'), iDom = ix('OPSYEN DOM'), iSub = ix('MATA PELAJARAN AKADEMIK 1');
-  if (iSub < 0) iSub = ix('MATAPELAJARAN AJAR');
-  var iPd = ix('PPD DIPOHON'), iKePpd = ix('KE PPD'), iPsj = ix('PERSETUJUAN TUKAR PPD'), iAla = ix('ALASAN 1'), iPasKp = ix('NO_KP PASANGAN'), iPasNm = ix('NAMA PASANGAN'), iTl = ix('TARIKH LANTIKAN PERTAMA'), iJG = ix('JENIS GURU'), iKeNeg = ix('KE NEGERI');
-  if (iPasKp < 0) iPasKp = ix('NOKP PASANGAN');
-  if (iPsj < 0) iPsj = ix('PERSETUJUAN');
-  // medan tambahan utk panel eGTukar (semua ikut anchor+offset, selamat utk keluar/masuk/antara)
-  var iGred = ix('GRED JAWATAN'), iJSek = ix('JENIS SEK'), iWaj = ix('WAJARAN'), iCat = ix('CATATAN'),
-      iSKwn = ix('STATUS KAHWIN'), iTKwn = ix('TARIKH KAHWIN'), iPekPas = ix('PEKERJAAN'),
-      iNegKj = ix('NEGERI KERJA'), iBerasing = ix('TEMPOH BERASINGAN'), iSesiP = ix('SESI PERTUKARAN'),
-      iTamat = ix('TARIKH TAMAT PERMOHONAN'), iSetujuPsg = ix('SETUJU BAWA'),
-      iKePd2 = ix('PPD DIPOHON 2'), iLamaN = ix('LAMA BERTUGAS NEGERI'), iLamaD = ix('LAMA BERTUGAS DAERAH'),
-      iOp1 = ix('OPSYEN AKADEMIK I'), iOp2 = ix('OPSYEN AKADEMIK 2'), iPeng = ix('PENGKHUSUSAN'), iKelul = ix('KELULUSAN IKHTISAS'),
-      iJant = ix('JANTINA'), iBangsa = ix('BANGSA'), iAgama = ix('AGAMA'), iDariN = ix('DARI NEGERI');
-  if (iKePd2 < 0) iKePd2 = ix('KE PPD 2'); if (iKePd2 < 0) iKePd2 = ix('PPD POHON 2');
-  if (iLamaN < 0) iLamaN = ix('BERTUGAS DINEGERI'); if (iLamaD < 0) iLamaD = ix('BERTUGAS DIDAERAH');
-  if (iOp2 < 0) iOp2 = ix('OPSYEN AKAMDEMIK 2');
-  var stat = []; hdr.forEach(function (h, i) { if (/STATUS|SOKONGAN|ULASAN|DILULUSKAN|PENGESAH/i.test(h) && h) stat.push([h, i]); });
-  function cariKP(d) { for (var j=0;j<d.length;j++) if (/^\d{12}$/.test(d[j]) || /^(RF|T|G|TT|PL)\d{5,}$/i.test(d[j])) return j; return -1; }
-  function cariNo(d) { for (var j=0;j<d.length;j++) if (/^[A-Za-z]\d{7,}$/.test(d[j])) return j; return -1; }
-  /* ANCHOR IKUT NILAI — medan ekor (blok pasangan + tarikh tamat) kerap tersasar sebab eksport KPM
-     gugurkan sel kosong di blok 'DILULUSKAN'. Cari ikut corak nilai supaya tahan anjakan lajur. */
-  function cariPas(d) {   // pusat pada STATUS KAHWIN (berkahwin sahaja); cari jiran ikut jenis — tahan beza susunan keluar/masuk
-    for (var s = 0; s < d.length; s++) {
-      if (!/^(BERKAHWIN|DUDA|JANDA|KAHWIN SEMULA)/i.test(d[s] || '')) continue;
-      var kp = '', nama = '', tk = '', tempoh = '', jj = -1;
-      for (var j = s - 1; j >= 0 && j >= s - 5; j--) { var dig = String(d[j] || '').replace(/\D/g, ''); if (dig.length >= 11 && dig.length <= 13 && /^\d+$/.test(String(d[j]).replace(/[\s-]/g, ''))) { kp = dig; jj = j; break; } }
-      if (jj >= 0) { if (/[A-Za-z]{3,}/.test(d[jj - 1] || '') && !/^\d/.test(d[jj - 1] || '')) nama = d[jj - 1]; else if (/[A-Za-z]{3,}/.test(d[jj + 1] || '')) nama = d[jj + 1]; }
-      for (var k = Math.max(0, s - 2); k <= Math.min(d.length - 1, s + 2); k++) if (/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(d[k] || '')) { tk = d[k]; break; }
-      for (var t = s + 1; t <= Math.min(d.length - 1, s + 3); t++) if (/^\d{1,3}$/.test(d[t] || '')) { tempoh = d[t]; break; }
-      if (kp || nama) return { nama: nama, kp: kp, tkahwin: tk, skahwin: d[s], tempoh: tempoh, s: s };
-    }
-    return null;
+
+  // ---- Header: baris 0 sahaja, kembang ikut COLSPAN (1 header = 1 lajur logik) ----
+  var hdr = [];
+  egtCells(trs[0]).forEach(function (c) { for (var k = 0; k < c[1]; k++) hdr.push(c[0]); });
+
+  // ---- Kenal pasti JENIS fail ikut lajur unik header (bukan nama fail) ----
+  var HU = hdr.join(' | ').toUpperCase();
+  var jenis = /ANTARA DAERAH/.test(HU) ? 'antara daerah' : (/TINDAKAN PENGESAH/.test(HU) ? 'keluar' : 'masuk');
+
+  // ---- Cari lajur ikut NAMA header (tepat → awalan → nyahruang), toleransi ejaan KPM ----
+  function ix() {
+    var i, j, u;
+    for (j = 0; j < arguments.length; j++) { u = arguments[j].toUpperCase(); for (i = 0; i < hdr.length; i++) if (hdr[i].toUpperCase() === u) return i; }
+    for (j = 0; j < arguments.length; j++) { u = arguments[j].toUpperCase().replace(/\s+/g, ''); for (i = 0; i < hdr.length; i++) if (hdr[i].toUpperCase().replace(/\s+/g, '').indexOf(u) === 0) return i; }
+    for (j = 0; j < arguments.length; j++) { u = arguments[j].toUpperCase().replace(/\s+/g, ''); for (i = 0; i < hdr.length; i++) if (hdr[i].toUpperCase().replace(/\s+/g, '').indexOf(u) > -1) return i; }
+    return -1;
   }
-  function cariSKahwin(d) { for (var j = 0; j < d.length; j++) if (/^(BERKAHWIN|BUJANG|BELUM|DUDA|JANDA|KAHWIN)/i.test(d[j] || '')) return d[j]; return ''; }
-  function cariTamat(d) { for (var j = 0; j < d.length; j++) { if (/@/.test(d[j] || '')) { for (var k = j - 1; k >= 0 && k >= j - 4; k--) if (/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(d[k] || '')) return d[k]; } } return ''; }
-  function at(d, i, off) { if (i < 0) return ''; var di = (iNa >= 0 && i >= iNa) ? i + off : i; return d[di] || ''; }
-  function katRow(d, off) {   // kategori ikut DATA: kod CB=rendah/CE=menengah; jika tidak, ikut jawatan
-    var ku = String(at(d, iKodS, off) || '').toUpperCase();
-    if (/^CB/.test(ku)) return 'r'; if (/^CE/.test(ku)) return 'm';
-    var jw = String(at(d, iJaw, off) || '').toUpperCase();
-    if (/SEKOLAH RENDAH|PRASEKOLAH|PEMULIHAN/.test(jw)) return 'r';
-    if (/SEKOLAH MENENGAH|TINGKATAN ENAM/.test(jw)) return 'm';
-    return '';
-  }
+  var hKP = ix('NOMBOR KP BARU', 'NOMBOR KP'), hNama = ix('NAMA'),
+      hNo = ix('NO. PERMOHONAN'), hSek = ix('NAMA SEKOLAH'), hKodS = ix('KOD SEKOLAH'),
+      hPpd = ix('PPD ASAL', 'DARI PPD'), hPdp = ix('PPD DIPOHON', 'KE PPD'), hKePd2 = ix('KE PPD 2', 'PPD DIPOHON 2', 'PPD POHON 2'),
+      hPsj = ix('PERSETUJUAN TUKAR PPD', 'PERSETUJUAN'), hDariN = ix('DARI NEGERI'), hKeN = ix('KE NEGERI'),
+      hJant = ix('JANTINA'), hBangsa = ix('BANGSA'), hAgama = ix('AGAMA'),
+      hGred = ix('GRED JAWATAN'), hJaw = ix('JAWATAN UTAMA'), hJG = ix('JENIS GURU'),
+      hDom = ix('OPSYEN DOM'), hOp1 = ix('OPSYEN AKADEMIK I'), hOp2 = ix('OPSYEN AKADEMIK 2', 'OPSYEN AKAMDEMIK 2'),
+      hPeng = ix('PENGKHUSUSAN'), hKelul = ix('KELULUSAN IKHTISAS'),
+      hSub = ix('MATA PELAJARAN AKADEMIK 1', 'MATAPELAJARAN AJAR', 'MATAPELAJARAN'),
+      hTl = ix('TARIKH LANTIKAN PERTAMA'), hLamaN = ix('LAMA BERTUGAS NEGERI', 'BERTUGAS DINEGERI'),
+      hLamaD = ix('LAMA BERTUGAS DAERAH', 'BERTUGAS DIDAERAH'),
+      hAla = ix('ALASAN 1', 'ALASAN'), hWaj = ix('WAJARAN'), hCat = ix('CATATAN'),
+      hSesi = ix('SESI PERTUKARAN'), hSetuju = ix('SETUJU BAWA'), hJSek = ix('JENIS SEK. ASAL', 'JENIS SEK');
+  // blok pasangan — offset diambil dari susunan header fail itu (tahan beza susunan antara fail)
+  var hPK = ix('NOKP PASANGAN', 'NO_KP PASANGAN'), hPN = ix('NAMA PASANGAN'),
+      hPJ = ix('PEKERJAAN SUAMI', 'PEKERJAAN ISTERI', 'PEKERJAAN PASANGAN'),
+      hSK = ix('STATUS KAHWIN'), hTK = ix('TARIKH KAHWIN'), hTB = ix('TEMPOH BERASINGAN');
+  // blok status rasmi (pantau)
+  var stat = []; hdr.forEach(function (h, i) { if (/STATUS KELULUSAN|STATUS SOKONGAN|ULASAN|DILULUSKAN|PENGESAH|PENYEMAK|PELULUS/i.test(h) && h) stat.push([h, i]); });
+
+  function drow(tr) { var o = [], r2 = /<t[dh][^>]*>([\s\S]*?)<\/t[dh]>/gi, mm; while ((mm = r2.exec(tr))) o.push(dec(mm[1].replace(/<[^>]+>/g, '')).replace(/\s+/g, ' ').trim()); return o; }
+  function isKP(v) { return /^\d{12}$/.test(String(v || '').trim()); }
+  function isTkh(v) { return /^\d{1,2}\/\d{1,2}\/\d{4}$/.test(String(v || '').trim()); }
+  var reKawin = /^(BERKAHWIN|BELUM BERKAHWIN|BUJANG|DUDA|JANDA|KAHWIN|BELUM)/i;
+
   var out = [];
-  data.forEach(function (d) {
-    var nj = cariNo(d);
-    var pb = cariPas(d), ttamat = cariTamat(d), skahwin = cariSKahwin(d);
-    // offset tempatan di sekitar blok pasangan (STATUS KAHWIN jadi penanda) utk medan berdekatan: Pekerjaan & Negeri bertugas pasangan
-    var locOff = (pb && iSKwn >= 0) ? (pb.s - iSKwn) : null;
-    function atLoc(i) { if (i < 0 || locOff === null) return ''; var di = i + locOff; return (di >= 0 && di < d.length) ? (d[di] || '') : ''; }
-    var no = (iNo >= 0 && /^[A-Za-z]\d{7,}$/.test(d[iNo] || '')) ? d[iNo] : (nj >= 0 ? d[nj] : (iNo >= 0 ? d[iNo] : ''));
-    if (!no) return;
-    var off = (nj >= 0 && iNo >= 0) ? (nj - iNo) : 0; if (off < 0) off = 0;   // lajur tambahan sebelum NO. PERMOHONAN
-    var nama = at(d, iNa, off), kp = at(d, iKp, off), kj = cariKP(d);
-    if (kj >= 0) { kp = d[kj]; if (kj > 0 && /[A-Za-z]{3,}/.test(d[kj-1]) && !/^\d/.test(d[kj-1])) nama = d[kj-1]; }
-    var st = {}; stat.forEach(function (p) { st[p[0]] = at(d, p[1], off); });
-    var semua = {}; for (var hi = 0; hi < hdr.length; hi++) { var hn = hdr[hi]; if (hn && !(hn in semua)) semua[hn] = at(d, hi, off); }
-    out.push({ no_permohonan: no, jenis: jenis, status: st, semua: semua, _kd: katRow(d, off),
-      data: { nama: nama, kp: kp, kod_sekolah: at(d, iKodS, off), sekolah_asal: at(d, iSek, off),
-        ppd_asal: at(d, iPpd, off) || at(d, iDari, off), subjek: at(d, iSub, off), opsyen: at(d, iDom, off),
-        ppd_dipohon: at(d, iPd, off) || at(d, iKePpd, off), persetujuan_ppd: at(d, iPsj, off),
-        ke_negeri: at(d, iKeNeg, off), alasan: at(d, iAla, off), jenis_guru: at(d, iJG, off),
-        pasangan_kp: pb ? pb.kp : '', pasangan_nama: pb ? pb.nama : '',
-        tarikh_lantik: at(d, iTl, off),
-        gred: at(d, iGred, off), jawatan_utama: at(d, iJaw, off), jenis_sek: at(d, iJSek, off),
-        wajaran: at(d, iWaj, off), catatan: at(d, iCat, off),
-        status_kahwin: skahwin || at(d, iSKwn, off), tarikh_kahwin: pb ? pb.tkahwin : '', pasangan_kerja: atLoc(iPekPas),
-        pasangan_negeri_kerja: atLoc(iNegKj), tempoh_berasingan: pb ? pb.tempoh : '',
-        sesi: at(d, iSesiP, off), tarikh_tamat: ttamat || at(d, iTamat, off), setuju_bawa: at(d, iSetujuPsg, off),
-        ke_ppd2: at(d, iKePd2, off), lama_negeri: at(d, iLamaN, off), lama_daerah: at(d, iLamaD, off),
-        opsyen1: at(d, iOp1, off), opsyen2: at(d, iOp2, off), pengkhususan: at(d, iPeng, off), kelulusan: at(d, iKelul, off),
-        jantina: at(d, iJant, off), bangsa: at(d, iBangsa, off), agama: at(d, iAgama, off), dari_negeri: at(d, iDariN, off) } });
-  });
-  // kategori: ikut baris; baris kosong ambil majoriti fail (1 fail = 1 kategori)
+  for (var r = 1; r < trs.length; r++) {
+    var d = drow(trs[r]); if (!d.length) continue;
+    var kps = []; for (var q = 0; q < d.length; q++) if (isKP(d[q])) kps.push(q);
+    if (!kps.length) continue;                       // baris bukan data
+    var dKP = kps[0], shift = (hKP >= 0) ? (dKP - hKP) : 0;
+
+    function P(hi) { if (hi < 0) return ''; var di = (hNama >= 0 && hi >= hNama) ? hi + shift : hi; return (di >= 0 && di < d.length) ? d[di] : ''; }
+    var dPK = -1; for (var z = 0; z < kps.length; z++) if (kps[z] > dKP) { dPK = kps[z]; break; }
+    function S(hi) { if (hi < 0 || dPK < 0 || hPK < 0) return ''; var di = dPK + (hi - hPK); return (di >= 0 && di < d.length) ? d[di] : ''; }
+
+    var skwn = (dPK >= 0) ? S(hSK) : '';
+    if (!reKawin.test(skwn)) { skwn = ''; for (var k2 = 0; k2 < d.length; k2++) if (reKawin.test(d[k2])) { skwn = d[k2]; break; } }
+    var ttamat = '';
+    for (var e = 0; e < d.length; e++) if (/@/.test(d[e])) { for (var p = e - 1; p >= 0 && p >= e - 4; p--) if (isTkh(d[p])) { ttamat = d[p]; break; } break; }
+
+    var no = P(hNo);
+    if (!/^[A-Za-z]\d{6,}$/.test(String(no).trim())) { for (var n2 = 0; n2 < d.length; n2++) if (/^[A-Za-z]\d{7,}$/.test(d[n2])) { no = d[n2]; break; } }
+    if (!no) continue;
+
+    var st = {}; stat.forEach(function (pr) { st[pr[0]] = P(pr[1]); });
+    var kodS = P(hKodS), jaw = P(hJaw), ku = kodS.toUpperCase(), ju = jaw.toUpperCase();
+    var kat = /^CB/.test(ku) ? 'r' : (/^CE/.test(ku) ? 'm' : (/SEKOLAH RENDAH|PRASEKOLAH|PEMULIHAN/.test(ju) ? 'r' : (/SEKOLAH MENENGAH|TINGKATAN ENAM/.test(ju) ? 'm' : '')));
+
+    out.push({ no_permohonan: no, jenis: jenis, status: st, _kd: kat,
+      data: {
+        nama: P(hNama), kp: (dKP >= 0 ? d[dKP] : P(hKP)),
+        kod_sekolah: kodS, sekolah_asal: P(hSek), ppd_asal: P(hPpd),
+        subjek: P(hSub), opsyen: P(hDom), opsyen1: P(hOp1), opsyen2: P(hOp2),
+        pengkhususan: P(hPeng), kelulusan: P(hKelul),
+        ppd_dipohon: P(hPdp), ke_ppd2: P(hKePd2), persetujuan_ppd: P(hPsj),
+        dari_negeri: P(hDariN), ke_negeri: P(hKeN),
+        jantina: P(hJant), bangsa: P(hBangsa), agama: P(hAgama),
+        gred: P(hGred), jawatan_utama: jaw, jenis_guru: P(hJG), jenis_sek: P(hJSek),
+        tarikh_lantik: P(hTl), lama_negeri: P(hLamaN), lama_daerah: P(hLamaD),
+        alasan: P(hAla), wajaran: P(hWaj), catatan: P(hCat), sesi: P(hSesi), setuju_bawa: P(hSetuju),
+        pasangan_kp: (dPK >= 0 ? d[dPK] : ''), pasangan_nama: S(hPN), pasangan_kerja: S(hPJ),
+        status_kahwin: skwn, tarikh_kahwin: S(hTK), tempoh_berasingan: S(hTB),
+        tarikh_tamat: ttamat
+      } });
+  }
   var vr = 0, vm = 0; out.forEach(function (o) { if (o._kd === 'r') vr++; else if (o._kd === 'm') vm++; });
   var maj = vm > vr ? 'm' : 'r';
   out.forEach(function (o) { o.kategori = o._kd || maj; delete o._kd; });
@@ -246,7 +235,7 @@ function muatEgt(f, teks) {
   var nm = f.name.toLowerCase();
   var jenis = /masuk/.test(nm) ? 'masuk' : (/antara_daerah|keseluruhan|antara daerah/.test(nm) ? 'antara daerah' : (/keluar/.test(nm) ? 'keluar' : 'eGTukar'));
   var baris;
-  try { baris = parseEgt(teks, jenis); }
+  try { baris = parseEgt(teks, jenis); if (baris.length && baris[0].jenis) jenis = baris[0].jenis; }
   catch (e) { dialog('<h3>Gagal baca eGTukar</h3><p>' + esc(e.message) + '</p><div class="acts"><button class="btn pri" id="ok" type="button">OK</button></div>'); $('ok').onclick = tutup; return; }
   if (!baris.length) { dialog('<h3>Tiada permohonan</h3><p>Tiada baris dengan NO. PERMOHONAN.</p><div class="acts"><button class="btn pri" id="ok" type="button">OK</button></div>'); $('ok').onclick = tutup; return; }
   dialog('<h3>Muat naik eGTukar?</h3><p><b>' + esc(f.name) + '</b></p><p>Jenis: ' + esc(jenis) + ' · ' + fmt(baris.length) + ' permohonan</p>' +
@@ -291,5 +280,3 @@ function unzip(buf) {
   if (typeof DecompressionStream === 'undefined') return Promise.reject(new Error('Pelayar terlalu lama untuk membuka zip. Sila guna fail .txt.'));
   return new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
 }
-
-

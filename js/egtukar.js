@@ -80,7 +80,7 @@ var EGT = (function () {
   function halaTuju(x) {
     var d = x.data || {};
     if (x.jenis === 'antara daerah') return (d.ppd_asal || '-') + ' → ' + (d.ppd_dipohon || '-');
-    if (x.jenis === 'masuk') return 'dari ' + (sv(x, 'DARI NEGERI') || '?') + ' → ' + (d.ppd_dipohon || '-');
+    if (x.jenis === 'masuk') return 'dari ' + (d.dari_negeri || sv(x, 'DARI NEGERI') || '?') + ' → ' + (d.ppd_dipohon || '-');
     return '→ ' + (d.ke_negeri || sv(x, 'KE NEGERI') || '?') + (d.ppd_dipohon ? ' · ' + d.ppd_dipohon : '');
   }
   function kepFilt(x) { var k = kepOf(x); return fAksi === '' || (fAksi === 'belum' ? !k : k === fAksi); }
@@ -119,7 +119,7 @@ var EGT = (function () {
   }
   function setSort(col) { if (sortCol === col) sortDir = -sortDir; else { sortCol = col; sortDir = (col === 'wajaran') ? -1 : 1; } renderMain(); }
   function sortArrow(col) { return sortCol === col ? (sortDir < 0 ? ' ▼' : ' ▲') : ''; }
-  function dariNeg(x) { return String(sv(x, 'DARI NEGERI') || '').toUpperCase().replace(/^PPD\s+/, '').trim(); }
+  function dariNeg(x) { return String((x.data && x.data.dari_negeri) || sv(x, 'DARI NEGERI') || '').toUpperCase().replace(/^PPD\s+/, '').trim(); }
   function keNeg(x) { return String((x.data && x.data.ke_negeri) || sv(x, 'KE NEGERI') || '').toUpperCase().trim(); }
 
   /* ===================== PAPARAN ===================== */
@@ -158,8 +158,7 @@ var EGT = (function () {
       '<div class="picklist" id="egOpsList">' + (ops.length ? ops.map(function (o) { return '<label class="pkitem"><input type="checkbox" data-ops="' + esc(o[0]) + '"' + (fOpsSet[o[0]] ? ' checked' : '') + '><span>' + esc(o[0]) + '</span><small>' + o[1] + '</small></label>'; }).join('') : '<p class="nil" style="padding:6px">Tiada opsyen.</p>') + '</div></div>';
     h += '<div class="fld"><label>TAPIS TAMBAHAN</label><div class="kats egflags">' +
       '<label><input type="checkbox" data-flag="token"' + (fFlag.token ? ' checked' : '') + '>TOKEN sahaja</label>' +
-      '<label><input type="checkbox" data-flag="pjj"' + (fFlag.pjj ? ' checked' : '') + '>PJJ</label>' +
-      '<label><input type="checkbox" data-flag="k2"' + (fFlag.k2 ? ' checked' : '') + '>Khidmat &lt;2 thn</label>' +
+      '<label><input type="checkbox" data-flag="pjj"' + (fFlag.pjj ? ' checked' : '') + '>PJJ sahaja</label>' +
       (modul === 'masuk' ? '<label><input type="checkbox" data-flag="rund"' + (fFlag.rund ? ' checked' : '') + '>Perlu runding</label>' : '') +
       '</div></div>';
     h += '<button class="reset" id="egReset" type="button">↺ Set semula tapisan</button>';
@@ -295,13 +294,13 @@ var EGT = (function () {
       (info.semak ? '<span class="chip warn">⚠ Perlu semak semula</span>' : '') + '</div></div></section>';
 
     var cards = '';
-    cards += kad('Pemohon', 'i-user', 'egc-blue', r2('Nama', d.nama) + r2('No. KP', d.kp) + r2('Jantina', g('JANTINA')) + r2('Bangsa / Agama', [g('BANGSA'), g('AGAMA')].filter(Boolean).join(' · ')) + r2('Status kahwin', d.status_kahwin));
+    cards += kad('Pemohon', 'i-user', 'egc-blue', r2('Nama', d.nama) + r2('No. KP', d.kp) + r2('Jantina', d.jantina) + r2('Bangsa / Agama', [d.bangsa, d.agama].filter(Boolean).join(' · ')) + r2('Status kahwin', d.status_kahwin));
     cards += kad('Jawatan & perkhidmatan', 'i-brief', 'egc-amber', r2('Gred jawatan', d.gred) + r2('Jawatan utama', d.jawatan_utama) + r2('Jenis guru', d.jenis_guru) + r2('Taraf / status', stat) + r2('Tarikh lantikan', tl) + (k2 ? '<dt>Amaran</dt><dd class="bad">Khidmat &lt; 2 tahun</dd>' : '') + r2('Lama di negeri (bln)', d.lama_negeri) + r2('Lama di daerah (bln)', d.lama_daerah));
     cards += kad('Sekolah asal', 'i-home', 'egc-teal', r2('Nama sekolah', d.sekolah_asal) + r2('Kod', d.kod_sekolah) + r2('PPD asal', d.ppd_asal) + r2('Jenis sekolah', d.jenis_sek));
     var hala = (jenis === 'antara daerah')
       ? r2('Dari PPD', d.ppd_asal) + r2('Ke PPD', d.ppd_dipohon) + r2('Ke PPD 2', d.ke_ppd2) + r2('Persetujuan tukar PPD', d.persetujuan_ppd)
       : (jenis === 'masuk')
-        ? r2('Dari negeri', g('DARI NEGERI')) + r2('PPD dipohon (Pahang)', d.ppd_dipohon) + r2('PPD dipohon 2', d.ke_ppd2) + r2('Persetujuan tukar PPD', d.persetujuan_ppd)
+        ? r2('Dari negeri', d.dari_negeri) + r2('PPD dipohon (Pahang)', d.ppd_dipohon) + r2('PPD dipohon 2', d.ke_ppd2) + r2('Persetujuan tukar PPD', d.persetujuan_ppd)
         : r2('Ke negeri', d.ke_negeri) + r2('PPD dipohon', d.ppd_dipohon) + r2('PPD dipohon 2', d.ke_ppd2) + r2('Persetujuan tukar PPD', d.persetujuan_ppd);
     cards += kad('Hala tuju & permohonan', 'i-up', 'egc-coral', hala + r2('Setuju bawa pasangan', d.setuju_bawa) + r2('Tarikh tamat permohonan', d.tarikh_tamat));
     cards += kad('Akademik', 'i-book', 'egc-purple', r2('Opsyen dominan', d.opsyen) + r2('Opsyen 1', d.opsyen1) + r2('Opsyen 2', d.opsyen2) + r2('Pengkhususan', d.pengkhususan) + r2('Kelulusan ikhtisas', d.kelulusan) + r2('Subjek diajar', d.subjek), true);

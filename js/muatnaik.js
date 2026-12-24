@@ -173,7 +173,8 @@ function parseEgt(teks, jenis) {
       iNegKj = ix('NEGERI KERJA'), iBerasing = ix('TEMPOH BERASINGAN'), iSesiP = ix('SESI PERTUKARAN'),
       iTamat = ix('TARIKH TAMAT PERMOHONAN'), iSetujuPsg = ix('SETUJU BAWA'),
       iKePd2 = ix('PPD DIPOHON 2'), iLamaN = ix('LAMA BERTUGAS NEGERI'), iLamaD = ix('LAMA BERTUGAS DAERAH'),
-      iOp1 = ix('OPSYEN AKADEMIK I'), iOp2 = ix('OPSYEN AKADEMIK 2'), iPeng = ix('PENGKHUSUSAN'), iKelul = ix('KELULUSAN IKHTISAS');
+      iOp1 = ix('OPSYEN AKADEMIK I'), iOp2 = ix('OPSYEN AKADEMIK 2'), iPeng = ix('PENGKHUSUSAN'), iKelul = ix('KELULUSAN IKHTISAS'),
+      iJant = ix('JANTINA'), iBangsa = ix('BANGSA'), iAgama = ix('AGAMA'), iDariN = ix('DARI NEGERI');
   if (iKePd2 < 0) iKePd2 = ix('KE PPD 2'); if (iKePd2 < 0) iKePd2 = ix('PPD POHON 2');
   if (iLamaN < 0) iLamaN = ix('BERTUGAS DINEGERI'); if (iLamaD < 0) iLamaD = ix('BERTUGAS DIDAERAH');
   if (iOp2 < 0) iOp2 = ix('OPSYEN AKAMDEMIK 2');
@@ -232,7 +233,8 @@ function parseEgt(teks, jenis) {
         pasangan_negeri_kerja: atLoc(iNegKj), tempoh_berasingan: pb ? pb.tempoh : '',
         sesi: at(d, iSesiP, off), tarikh_tamat: ttamat || at(d, iTamat, off), setuju_bawa: at(d, iSetujuPsg, off),
         ke_ppd2: at(d, iKePd2, off), lama_negeri: at(d, iLamaN, off), lama_daerah: at(d, iLamaD, off),
-        opsyen1: at(d, iOp1, off), opsyen2: at(d, iOp2, off), pengkhususan: at(d, iPeng, off), kelulusan: at(d, iKelul, off) } });
+        opsyen1: at(d, iOp1, off), opsyen2: at(d, iOp2, off), pengkhususan: at(d, iPeng, off), kelulusan: at(d, iKelul, off),
+        jantina: at(d, iJant, off), bangsa: at(d, iBangsa, off), agama: at(d, iAgama, off), dari_negeri: at(d, iDariN, off) } });
   });
   // kategori: ikut baris; baris kosong ambil majoriti fail (1 fail = 1 kategori)
   var vr = 0, vm = 0; out.forEach(function (o) { if (o._kd === 'r') vr++; else if (o._kd === 'm') vm++; });

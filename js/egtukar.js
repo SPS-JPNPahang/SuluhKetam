@@ -11,8 +11,8 @@
 var EGT = (function () {
   var CKEY = 'pgp_egt_cache_v1';
   var cache = null, cur = null, modul = 'keluar', lvl = 'r', vw = 'list';
-  var fPpd = '', fAksi = '', fOps = '', fQ = '', fFlag = {}, editMode = false, pjjSel = null;
-  var openPpd = {}, fltOpen = false;
+  var fPpd = '', fAksi = '', fOpsSet = {}, fQ = '', fFlag = {}, editMode = false, pjjSel = null;
+  var openPpd = {}, fltOpen = false, nView = 'ppd', sortCol = 'wajaran', sortDir = -1, cadOps = {};
   var MODUL = [['keluar', 'KELUAR'], ['masuk', 'MASUK'], ['antara daerah', 'ANTARA DAERAH']];
   var PPD11 = ['BENTONG', 'BERA', 'CAMERON HIGHLANDS', 'JERANTUT', 'KUANTAN', 'LIPIS', 'MARAN', 'PEKAN', 'RAUB', 'ROMPIN', 'TEMERLOH'];
   var KEP = { setuju: ['LULUS', 'ok'], tidak: ['TIDAK', 'bad'], kiv: ['KIV', 'gold'] };
@@ -47,8 +47,11 @@ var EGT = (function () {
   function waj(x) { return +((x.data && x.data.wajaran) || 0) || 0; }
 
   function isToken(x) { return x.jenis === 'keluar' && notaOf(x).token; }
-  function tokenCalon(mRec) { var op = opsOf(mRec), kt = katOf(mRec), pp = ppdDipohonOf(mRec); if (!op) return []; return (cache || []).filter(function (x) { return x.jenis === 'keluar' && katOf(x) === kt && opsOf(x) === op && notaOf(x).token; }).sort(function (a, b) { return (ppdOf(b) === pp) - (ppdOf(a) === pp) || waj(b) - waj(a); }); }
-  function padananMasuk(kRec) { var op = opsOf(kRec), kt = katOf(kRec), pp = ppdOf(kRec); if (!op) return []; return (cache || []).filter(function (x) { return x.jenis === 'masuk' && katOf(x) === kt && opsOf(x) === op; }).sort(function (a, b) { return (ppdDipohonOf(b) === pp) - (ppdDipohonOf(a) === pp) || waj(b) - waj(a); }); }
+  // RUNDING ikut NEGERI: calon = guru KELUAR Pahang yg nak ke negeri ASAL si-masuk (boleh kita tawar kpd negeri itu).
+  // opsyen sama = bonus (bukan syarat), token = bonus. Dikelompok ikut opsyen di UI; PIC pilih.
+  function tokenCalon(mRec) { var neg = dariNeg(mRec), kt = katOf(mRec), op = opsOf(mRec); if (!neg) return []; return (cache || []).filter(function (x) { return x.jenis === 'keluar' && katOf(x) === kt && keNeg(x) === neg; }).sort(function (a, b) { return (opsOf(b) === op) - (opsOf(a) === op) || (notaOf(b).token - notaOf(a).token) || waj(b) - waj(a); }); }
+  // Cadangan di KELUAR: guru MASUK yg datang dari negeri yg guru keluar ini nak tuju.
+  function padananMasuk(kRec) { var neg = keNeg(kRec), kt = katOf(kRec), op = opsOf(kRec); if (!neg) return []; return (cache || []).filter(function (x) { return x.jenis === 'masuk' && katOf(x) === kt && dariNeg(x) === neg; }).sort(function (a, b) { return (opsOf(b) === op) - (opsOf(a) === op) || waj(b) - waj(a); }); }
   function ditawarUntuk(kRec) { return (cache || []).filter(function (x) { return x.jenis === 'masuk' && notaOf(x).jb === kRec.no_permohonan; }); }
 
   function trInfo(kp) { try { return (typeof TR !== 'undefined' && TR.info) ? TR.info(kp) : null; } catch (e) { return null; } }
@@ -89,15 +92,35 @@ var EGT = (function () {
     if (fFlag.rund && !(x.jenis === 'masuk' && notaOf(x).runding)) return false;
     return true;
   }
+  function opsSel() { return Object.keys(fOpsSet); }
+  function opsyenList() { var s = {}; (cache || []).forEach(function (x) { if (x.jenis === modul && katOf(x) === lvl) { var o = opsOf(x); if (o) s[o] = (s[o] || 0) + 1; } }); return Object.keys(s).sort().map(function (o) { return [o, s[o]]; }); }
   function baseList() {
-    var oU = fOps.toUpperCase(), qU = fQ.toUpperCase().trim();
+    var sel = opsSel(), qU = fQ.toUpperCase().trim();
     return (cache || []).filter(function (x) {
       if (x.jenis !== modul || katOf(x) !== lvl || !kepFilt(x) || !flagMatch(x)) return false;
-      if (oU && opsOf(x).indexOf(oU) < 0) return false;
+      if (sel.length && sel.indexOf(opsOf(x)) < 0) return false;
       if (qU) { var d = x.data || {}; if (String(d.nama || '').toUpperCase().indexOf(qU) < 0 && String(d.kp || '').indexOf(qU) < 0 && String(x.no_permohonan || '').toUpperCase().indexOf(qU) < 0) return false; }
       return true;
     });
   }
+  function sortRows(rows) {
+    var c = sortCol, dir = sortDir;
+    return rows.slice().sort(function (a, b) {
+      var va, vb;
+      if (c === 'wajaran') { va = waj(a); vb = waj(b); return (va - vb) * dir; }
+      if (c === 'ppd') { va = ppdField(a); vb = ppdField(b); }
+      else if (c === 'nama') { va = String((a.data && a.data.nama) || ''); vb = String((b.data && b.data.nama) || ''); }
+      else if (c === 'hala') { va = halaTuju(a); vb = halaTuju(b); }
+      else if (c === 'status') { va = kepOf(a) || 'zzz'; vb = kepOf(b) || 'zzz'; }
+      else { va = opsOf(a); vb = opsOf(b); }
+      if (va < vb) return -1 * dir; if (va > vb) return 1 * dir;
+      return waj(b) - waj(a);   // tiebreak: wajaran tertinggi
+    });
+  }
+  function setSort(col) { if (sortCol === col) sortDir = -sortDir; else { sortCol = col; sortDir = (col === 'wajaran') ? -1 : 1; } renderMain(); }
+  function sortArrow(col) { return sortCol === col ? (sortDir < 0 ? ' ▼' : ' ▲') : ''; }
+  function dariNeg(x) { return String(sv(x, 'DARI NEGERI') || '').toUpperCase().replace(/^PPD\s+/, '').trim(); }
+  function keNeg(x) { return String((x.data && x.data.ke_negeri) || sv(x, 'KE NEGERI') || '').toUpperCase().trim(); }
 
   /* ===================== PAPARAN ===================== */
   function render() {
@@ -106,7 +129,7 @@ var EGT = (function () {
     if (!cache) {
       var c = loadCache();
       if (c) { cache = c; shell(m); renderMain(); apiCall('egtukar', {}).then(function (r) { if (r && r.ok) { cache = r.senarai || []; saveCache(); if (typeof TAB === 'undefined' || TAB === 'E') { if (!cur) renderMain(); } } }); return; }
-      m.innerHTML = '<div class="hero"><div class="ketamspin"><svg viewBox="0 0 24 24" class="ketam"><use href="#i-ketam"/></svg></div><h2>Memuat eGTukar…</h2></div>'; muat().then(render); return;
+      m.innerHTML = '<div class="hero"><span class="ketam3d"><svg viewBox="0 0 24 24" class="ketam"><use href="#i-ketam"/></svg></span></div>'; muat().then(render); return;
     }
     shell(m); renderMain();
   }
@@ -116,23 +139,26 @@ var EGT = (function () {
   function topbar() {
     var kira = {}; MODUL.forEach(function (mm) { kira[mm[0]] = (cache || []).filter(function (x) { return x.jenis === mm[0] && katOf(x) === lvl; }).length; });
     var h = '<div class="egtop">';
-    h += '<div class="egtop-r">' + seg(MODUL.map(function (mm) { return [mm[0], mm[1] + ' (' + (kira[mm[0]] || 0) + ')']; }), modul, 'data-mod') + seg([['r', 'Rendah'], ['m', 'Menengah']], lvl, 'data-lvl') + '</div>';
+    h += '<div class="egtop-r">' + seg(MODUL.map(function (mm) { return [mm[0], mm[1] + ' (' + (kira[mm[0]] || 0) + ')']; }), modul, 'data-mod') + seg([['r', 'Rendah'], ['m', 'Menengah']], lvl, 'data-lvl') + seg([['ppd', 'Ikut PPD'], ['negeri', 'Seluruh Pahang']], nView, 'data-view') + '</div>';
     h += '<div class="egtop-r"><input type="search" id="egCari" class="egcari" placeholder="Cari nama / KP / no. permohonan…" value="' + esc(fQ) + '" autocomplete="off">' +
       '<button class="btn ghost sm" id="egFltBtn" type="button">⚙ Tapisan' + (aktifFlt() ? ' •' : '') + '</button>' +
       '<button class="btn ghost sm" id="egLap" type="button">Laporan</button>' +
       '<button class="btn ghost sm" id="egReload" type="button">↻ Muat semula</button></div>';
     return h + '</div>';
   }
-  function aktifFlt() { return fPpd || fAksi || fOps || fFlag.token || fFlag.pjj || fFlag.pas || fFlag.k2 || fFlag.rund; }
+  function aktifFlt() { return fPpd || fAksi || opsSel().length || fFlag.token || fFlag.pjj || fFlag.k2 || fFlag.rund; }
   function fltHTML() {
     var h = '<div class="egflt-in">';
     h += '<div class="fld"><label>PPD</label><select id="egPpd"><option value="">Semua PPD</option>' + PPD11.map(function (p) { return '<option' + (p === fPpd ? ' selected' : '') + '>' + esc(p) + '</option>'; }).join('') + '</select></div>';
     h += '<div class="fld"><label>TINDAKAN</label><select id="egAksi">' + AKSI.map(function (a) { return '<option value="' + a[0] + '"' + (a[0] === fAksi ? ' selected' : '') + '>' + a[1] + '</option>'; }).join('') + '</select></div>';
-    h += '<div class="fld"><label>CARI OPSYEN</label><input type="search" id="egOps" placeholder="Taip opsyen…" value="' + esc(fOps) + '" autocomplete="off"></div>';
+    var ops = opsyenList(), nsel = opsSel().length;
+    h += '<div class="fld"><label>OPSYEN' + (nsel ? ' <span class="tv">' + nsel + ' dipilih</span>' : '') + '</label>' +
+      '<div class="pkhead"><button class="btn ghost sm" id="egOpsAll" type="button">Tanda semua</button><button class="btn ghost sm" id="egOpsNone" type="button">Kosongkan</button></div>' +
+      '<input type="search" id="egOpsQ" placeholder="Cari opsyen…" autocomplete="off">' +
+      '<div class="picklist" id="egOpsList">' + (ops.length ? ops.map(function (o) { return '<label class="pkitem"><input type="checkbox" data-ops="' + esc(o[0]) + '"' + (fOpsSet[o[0]] ? ' checked' : '') + '><span>' + esc(o[0]) + '</span><small>' + o[1] + '</small></label>'; }).join('') : '<p class="nil" style="padding:6px">Tiada opsyen.</p>') + '</div></div>';
     h += '<div class="fld"><label>TAPIS TAMBAHAN</label><div class="kats egflags">' +
       '<label><input type="checkbox" data-flag="token"' + (fFlag.token ? ' checked' : '') + '>TOKEN sahaja</label>' +
       '<label><input type="checkbox" data-flag="pjj"' + (fFlag.pjj ? ' checked' : '') + '>PJJ</label>' +
-      '<label><input type="checkbox" data-flag="pas"' + (fFlag.pas ? ' checked' : '') + '>Ada pasangan</label>' +
       '<label><input type="checkbox" data-flag="k2"' + (fFlag.k2 ? ' checked' : '') + '>Khidmat &lt;2 thn</label>' +
       (modul === 'masuk' ? '<label><input type="checkbox" data-flag="rund"' + (fFlag.rund ? ' checked' : '') + '>Perlu runding</label>' : '') +
       '</div></div>';
@@ -142,7 +168,8 @@ var EGT = (function () {
   function wireTop() {
     var m = $('mainE');
     m.querySelectorAll('[data-mod]').forEach(function (b) { b.onclick = function () { modul = b.dataset.mod; cur = null; vw = 'list'; render(); }; });
-    m.querySelectorAll('[data-lvl]').forEach(function (b) { b.onclick = function () { lvl = b.dataset.lvl; cur = null; try { localStorage.setItem('pgp_egt_lvl_' + ((USER && USER.emel) || ''), lvl); } catch (e) {} render(); }; });
+    m.querySelectorAll('[data-lvl]').forEach(function (b) { b.onclick = function () { lvl = b.dataset.lvl; cur = null; fOpsSet = {}; try { localStorage.setItem('pgp_egt_lvl_' + ((USER && USER.emel) || ''), lvl); } catch (e) {} render(); }; });
+    m.querySelectorAll('[data-view]').forEach(function (b) { b.onclick = function () { nView = b.dataset.view; cur = null; render(); }; });
     var cari = $('egCari'); if (cari) cari.oninput = function () { fQ = this.value; var p = this.selectionStart; renderMain(); var n = $('egCari'); if (n) { n.focus(); try { n.setSelectionRange(p, p); } catch (e) {} } };
     if ($('egFltBtn')) $('egFltBtn').onclick = function () { fltOpen = !fltOpen; var f = $('egFlt'); if (f) f.classList.toggle('on', fltOpen); };
     if ($('egLap')) $('egLap').onclick = function () { vw = 'lap'; cur = null; renderMain(); };
@@ -152,14 +179,31 @@ var EGT = (function () {
     var m = $('mainE');
     if ($('egPpd')) $('egPpd').onchange = function () { fPpd = this.value; cur = null; renderMain(); };
     if ($('egAksi')) $('egAksi').onchange = function () { fAksi = this.value; renderMain(); };
-    if ($('egReset')) $('egReset').onclick = function () { fPpd = ''; fAksi = ''; fOps = ''; fFlag = {}; cur = null; render(); };
+    if ($('egReset')) $('egReset').onclick = function () { fPpd = ''; fAksi = ''; fOpsSet = {}; fFlag = {}; cur = null; render(); };
     m.querySelectorAll('[data-flag]').forEach(function (c) { c.onchange = function () { fFlag[c.dataset.flag] = c.checked; renderMain(); }; });
-    var oEl = $('egOps'); if (oEl) oEl.oninput = function () { fOps = this.value; var p = this.selectionStart; renderMain(); var n = $('egOps'); if (n) { n.focus(); try { n.setSelectionRange(p, p); } catch (e) {} } };
+    m.querySelectorAll('[data-ops]').forEach(function (c) { c.onchange = function () { if (c.checked) fOpsSet[c.dataset.ops] = 1; else delete fOpsSet[c.dataset.ops]; renderMain(); }; });
+    var sq = $('egOpsQ'); if (sq) sq.oninput = function () { var q = this.value.toUpperCase(); m.querySelectorAll('.pkitem').forEach(function (l) { l.style.display = l.textContent.toUpperCase().indexOf(q) > -1 ? '' : 'none'; }); };
+    if ($('egOpsAll')) $('egOpsAll').onclick = function () { opsyenList().forEach(function (o) { fOpsSet[o[0]] = 1; }); render(); };
+    if ($('egOpsNone')) $('egOpsNone').onclick = function () { fOpsSet = {}; render(); };
   }
   function renderMain() {
     if (vw === 'lap') { laporan(); return; }
     if (cur) { panel(); return; }
-    jadual(baseList());
+    if (nView === 'negeri') jadualNegeri(baseList()); else jadual(baseList());
+  }
+  function thSort(col, label, cls) { return '<th data-sort="' + col + '"' + (cls ? ' class="' + cls + '"' : '') + '>' + label + sortArrow(col) + '</th>'; }
+  function rowTag(x) {
+    var tag = '';
+    if (isToken(x)) tag += '<span class="chip gold">TOKEN</span> ';
+    if (x.jenis === 'masuk' && notaOf(x).runding) tag += '<span class="chip ln">RND</span> ';
+    if (pjjFinal(x)) tag += '<span class="chip p">PJJ</span> ';
+    if (kurang2(x)) tag += '<span class="chip red">&lt;2</span> ';
+    if (kepInfo(x).semak) tag += '<span class="chip warn">semak</span> ';
+    return tag || '—';
+  }
+  function wireRows() {
+    $('egMain').querySelectorAll('[data-sort]').forEach(function (th) { th.onclick = function () { setSort(th.dataset.sort); }; });
+    $('egMain').querySelectorAll('[data-eno]').forEach(function (r) { r.onclick = function () { cur = r.dataset.eno; editMode = false; pjjSel = null; cadOps = ''; renderMain(); }; });
   }
 
   /* ===================== JADUAL AKORDION ===================== */
@@ -181,21 +225,15 @@ var EGT = (function () {
       if (open) {
         if (!rows.length) h += '<div class="egempty">Tiada pemohon.</div>';
         else {
-          var sorted = rows.slice().sort(function (a, b) { var oa = opsOf(a), ob = opsOf(b); if (oa < ob) return -1; if (oa > ob) return 1; return waj(b) - waj(a); });
-          h += '<div class="egtblw"><table class="egtbl"><thead><tr><th>Nama</th><th>Opsyen</th><th>Hala tuju</th><th class="num">Wajaran</th><th>Tanda</th><th>Status</th></tr></thead><tbody>';
-          sorted.forEach(function (x) {
-            var d = x.data || {}, k = kepOf(x), tag = '';
-            if (isToken(x)) tag += '<span class="chip gold">TOKEN</span> ';
-            if (x.jenis === 'masuk' && notaOf(x).runding) tag += '<span class="chip ln">RND</span> ';
-            if (pjjFinal(x)) tag += '<span class="chip p">PJJ</span> ';
-            if (kurang2(x)) tag += '<span class="chip red">&lt;2</span> ';
-            if (kepInfo(x).semak) tag += '<span class="chip warn">semak</span> ';
+          h += '<div class="egtblw"><table class="egtbl"><thead><tr>' + thSort('nama', 'Nama') + thSort('opsyen', 'Opsyen') + thSort('hala', 'Hala tuju') + thSort('wajaran', 'Wajaran', 'num') + '<th>Tanda</th>' + thSort('status', 'Status') + '</tr></thead><tbody>';
+          sortRows(rows).forEach(function (x) {
+            var d = x.data || {}, k = kepOf(x);
             h += '<tr data-eno="' + esc(x.no_permohonan) + '"' + (k ? ' class="st-' + k + '"' : '') + '>' +
               '<td class="egnm"><b>' + esc(d.nama || x.no_permohonan) + '</b><small>' + esc(x.no_permohonan) + '</small></td>' +
               '<td>' + esc(d.opsyen || d.subjek || '') + '</td>' +
               '<td class="eght">' + esc(halaTuju(x)) + '</td>' +
               '<td class="num">' + esc(d.wajaran || '') + '</td>' +
-              '<td class="egtag">' + (tag || '—') + '</td>' +
+              '<td class="egtag">' + rowTag(x) + '</td>' +
               '<td>' + kepBadge(k) + '</td></tr>';
           });
           h += '</tbody></table></div>';
@@ -205,7 +243,27 @@ var EGT = (function () {
     });
     $('egMain').innerHTML = h;
     $('egMain').querySelectorAll('[data-ppd]').forEach(function (b) { b.onclick = function () { var p = b.dataset.ppd; if (fPpd) { fPpd = ''; var s = $('egPpd'); if (s) s.value = ''; } else openPpd[p] = !openPpd[p]; renderMain(); }; });
-    $('egMain').querySelectorAll('[data-eno]').forEach(function (r) { r.onclick = function () { cur = r.dataset.eno; editMode = false; pjjSel = null; renderMain(); }; });
+    wireRows();
+  }
+  function jadualNegeri(base) {
+    var h = '<p class="hint">Seluruh Pahang — satu jadual. Klik mana-mana header untuk sort (wajaran, opsyen, PPD…). Sort opsyen = lihat opsyen sama bersebelahan.</p>';
+    h += '<p class="egsum">' + modul.toUpperCase() + ' · ' + (lvl === 'r' ? 'Rendah' : 'Menengah') + ' · <b>' + base.length + '</b> pemohon' + (aktifFlt() ? ' (ditapis)' : '') + '</p>';
+    if (!base.length) { h += '<div class="empty">Tiada pemohon untuk tapisan ini.</div>'; $('egMain').innerHTML = h; return; }
+    h += '<div class="egtblw"><table class="egtbl"><thead><tr>' + thSort('nama', 'Nama') + thSort('ppd', 'PPD') + thSort('opsyen', 'Opsyen') + thSort('hala', 'Hala tuju') + thSort('wajaran', 'Wajaran', 'num') + '<th>Tanda</th>' + thSort('status', 'Status') + '</tr></thead><tbody>';
+    sortRows(base).forEach(function (x) {
+      var d = x.data || {}, k = kepOf(x);
+      h += '<tr data-eno="' + esc(x.no_permohonan) + '"' + (k ? ' class="st-' + k + '"' : '') + '>' +
+        '<td class="egnm"><b>' + esc(d.nama || x.no_permohonan) + '</b><small>' + esc(x.no_permohonan) + '</small></td>' +
+        '<td>' + esc(ppdField(x)) + '</td>' +
+        '<td>' + esc(d.opsyen || d.subjek || '') + '</td>' +
+        '<td class="eght">' + esc(halaTuju(x)) + '</td>' +
+        '<td class="num">' + esc(d.wajaran || '') + '</td>' +
+        '<td class="egtag">' + rowTag(x) + '</td>' +
+        '<td>' + kepBadge(k) + '</td></tr>';
+    });
+    h += '</tbody></table></div>';
+    $('egMain').innerHTML = h;
+    wireRows();
   }
 
   function bsLine(d) {
@@ -262,11 +320,17 @@ var EGT = (function () {
         tawar.map(function (y) { return '<dt>' + esc((y.data && y.data.nama) || y.no_permohonan) + '</dt><dd>' + esc((y.data && y.data.ppd_dipohon) || '') + ' · ' + esc(opsOf(y)) + '</dd>'; }).join('') + '</dl></section>';
     }
 
-    /* Cadangan (tertutup lalai) */
+    /* Cadangan runding (tertutup lalai) — guru MASUK dari negeri yg guru keluar ini nak tuju; dikelompok ikut opsyen */
     if (jenis === 'keluar') {
       var pm = padananMasuk(x);
-      if (pm.length) h += '<details class="tcard egc-gold wide egdet"><summary><svg class="ico"><use href="#i-brief"/></svg>Cadangan — ' + pm.length + ' padanan MASUK (opsyen sama). Klik nama untuk buka.</summary><div class="egcad">' +
-        pm.slice(0, 20).map(function (y) { return '<button class="egcadr" type="button" data-go="' + esc(y.no_permohonan) + '"><b>' + esc((y.data && y.data.nama) || y.no_permohonan) + '</b><span>' + esc((y.data && y.data.ppd_dipohon) || '-') + (ppdDipohonOf(y) === ppdOf(x) ? ' · PPD sama ✓' : '') + '</span></button>'; }).join('') + '</div></details>';
+      if (pm.length) {
+        var byOp = {}; pm.forEach(function (y) { var o = opsOf(y) || '(lain)'; (byOp[o] = byOp[o] || []).push(y); });
+        var ops = Object.keys(byOp).sort(function (a, b) { return (b === opsOf(x)) - (a === opsOf(x)) || byOp[b].length - byOp[a].length; });
+        var sel = (cadOps && byOp[cadOps]) ? cadOps : (byOp[opsOf(x)] ? opsOf(x) : ops[0]);
+        h += '<details class="tcard egc-gold wide egdet"><summary><svg class="ico"><use href="#i-brief"/></svg>Cadangan runding — ' + pm.length + ' guru MASUK dari ' + esc(keNeg(x) || '?') + ' (negeri tuju). Pilih opsyen untuk lihat nama.</summary><div class="egcad-w"><div class="egopchips">' +
+          ops.map(function (o) { return '<button class="egopchip' + (o === sel ? ' on' : '') + (o === opsOf(x) ? ' same' : '') + '" type="button" data-cadop="' + esc(o) + '">' + esc(o) + ' (' + byOp[o].length + ')' + (o === opsOf(x) ? ' · opsyen sama' : '') + '</button>'; }).join('') + '</div>' +
+          '<div class="egcad">' + byOp[sel].slice(0, 40).map(function (y) { return '<button class="egcadr" type="button" data-go="' + esc(y.no_permohonan) + '"><b>' + esc((y.data && y.data.nama) || y.no_permohonan) + '</b><span>mohon ' + esc((y.data && y.data.ppd_dipohon) || '-') + ' · wajaran ' + esc((y.data && y.data.wajaran) || '-') + '</span></button>'; }).join('') + '</div></div></details>';
+      }
     }
 
     /* ======= KEPUTUSAN PIC ======= */
@@ -287,11 +351,17 @@ var EGT = (function () {
         '<button class="sgb' + (curPjj === 'N' ? ' on' : '') + '" data-pjj="N" type="button">Tidak</button></div></div>';
       if (jenis === 'keluar') h += '<label class="egchk"><input type="checkbox" id="eTok"' + (no.token ? ' checked' : '') + '> Tanda sebagai <b>TOKEN</b> (aset kita untuk runding)</label>';
       if (jenis === 'masuk') {
-        var cal = tokenCalon(x);
+        var cal = tokenCalon(x), box = '<label class="fldlbl">Calon KELUAR untuk ditawar kepada ' + esc(dariNeg(x) || 'negeri asal') + ' (guru Pahang yg nak ke sana) — pilih opsyen, klik satu nama:</label>';
+        if (cal.length) {
+          var byO = {}; cal.forEach(function (y) { var o = opsOf(y) || '(lain)'; (byO[o] = byO[o] || []).push(y); });
+          var os = Object.keys(byO).sort(function (a, b) { return (b === opsOf(x)) - (a === opsOf(x)) || byO[b].length - byO[a].length; });
+          var selO = (cadOps && byO[cadOps]) ? cadOps : (byO[opsOf(x)] ? opsOf(x) : os[0]);
+          box += '<div class="egopchips">' + os.map(function (o) { return '<button class="egopchip' + (o === selO ? ' on' : '') + (o === opsOf(x) ? ' same' : '') + '" type="button" data-cadop="' + esc(o) + '">' + esc(o) + ' (' + byO[o].length + ')' + (o === opsOf(x) ? ' · opsyen sama' : '') + '</button>'; }).join('') + '</div>';
+          box += '<div class="egcad">' + byO[selO].slice(0, 40).map(function (y) { return '<button class="egcadr' + (no.jb === y.no_permohonan ? ' pick' : '') + '" type="button" data-jb="' + esc(y.no_permohonan) + '"><b>' + esc((y.data && y.data.nama) || y.no_permohonan) + '</b><span>' + esc((y.data && y.data.ppd_asal) || '') + ' · wajaran ' + esc(y.data.wajaran || '-') + (notaOf(y).token ? ' · TOKEN' : '') + '</span></button>'; }).join('') + '</div>';
+        } else box += '<p class="sub">Tiada guru KELUAR Pahang yang nak ke ' + esc(dariNeg(x) || 'negeri itu') + '. Tiada calon runding.</p>';
+        box += '<p class="sub" style="margin-top:6px">⚠️ Guru token yg ditawar perlu <b>ditahan dulu (jangan lulus)</b> sehingga mesyuarat.</p>';
         h += '<label class="egchk"><input type="checkbox" id="eRnd"' + (no.runding ? ' checked' : '') + '> <b>Perlu RUNDING</b> (arahan khas — tawar token kepada negeri asal)</label>' +
-          '<div id="eRndBox"' + (no.runding ? '' : ' style="display:none"') + '><label class="fldlbl">Pilih token KELUAR untuk ditawar (opsyen sama) — klik satu:</label>' +
-          (cal.length ? '<div class="egcad">' + cal.slice(0, 20).map(function (y) { return '<button class="egcadr' + (no.jb === y.no_permohonan ? ' pick' : '') + '" type="button" data-jb="' + esc(y.no_permohonan) + '"><b>' + esc((y.data && y.data.nama) || y.no_permohonan) + '</b><span>' + esc((y.data && y.data.ppd_asal) || '') + (ppdOf(y) === ppdDipohonOf(x) ? ' · PPD sama' : '') + ' · wajaran ' + esc(y.data.wajaran || '-') + '</span></button>'; }).join('') + '</div>' : '<p class="sub">Belum ada guru KELUAR ditanda TOKEN (opsyen sama). Tanda di modul KELUAR dahulu.</p>') +
-          '<p class="sub" style="margin-top:6px">⚠️ Guru token yg ditawar perlu <b>ditahan dulu (jangan lulus)</b> sehingga mesyuarat.</p></div>';
+          '<div id="eRndBox"' + (no.runding ? '' : ' style="display:none"') + '>' + box + '</div>';
       }
       h += '<div class="fld"><label>Nota / justifikasi (pilihan)</label><textarea id="eNota" class="egnota" rows="3" placeholder="Catatan ringkas">' + esc(no.teks) + '</textarea></div>' +
         '<div class="acts egacts">' +
@@ -302,10 +372,11 @@ var EGT = (function () {
     }
 
     $('egMain').innerHTML = h;
-    $('eBack').onclick = function () { cur = null; editMode = false; pjjSel = null; renderMain(); };
+    $('eBack').onclick = function () { cur = null; editMode = false; pjjSel = null; cadOps = ''; renderMain(); };
     if ($('eTracer')) $('eTracer').onclick = function () { trOpen(d.kp); };
     if ($('eEdit')) $('eEdit').onclick = function () { if (info.pegawai && info.pegawai !== (USER && USER.emel) && !confirm('Keputusan ini dibuat oleh ' + info.pegawai + (info.tarikh ? ' pada ' + info.tarikh : '') + '.\nAnda pasti mahu kemaskini (tindih)?')) return; editMode = true; pjjSel = null; panel(); };
-    $('egMain').querySelectorAll('[data-go]').forEach(function (b) { b.onclick = function () { cur = b.dataset.go; editMode = false; pjjSel = null; renderMain(); }; });
+    $('egMain').querySelectorAll('[data-go]').forEach(function (b) { b.onclick = function () { cur = b.dataset.go; editMode = false; pjjSel = null; cadOps = ''; renderMain(); }; });
+    $('egMain').querySelectorAll('[data-cadop]').forEach(function (b) { b.onclick = function () { cadOps = b.dataset.cadop; panel(); }; });
     $('egMain').querySelectorAll('[data-pjj]').forEach(function (b) { b.onclick = function () { pjjSel = b.dataset.pjj; panel(); }; });
     var rnd = $('eRnd'); if (rnd) rnd.onchange = function () { var bx = $('eRndBox'); if (bx) bx.style.display = this.checked ? '' : 'none'; };
     $('egMain').querySelectorAll('[data-jb]').forEach(function (b) { b.onclick = function () { no.jb = (no.jb === b.dataset.jb) ? '' : b.dataset.jb; pjjSel = (pjjSel != null) ? pjjSel : (no.pjj || (pjjAuto(x) ? 'Y' : 'N')); x.keputusan = x.keputusan || {}; x.keputusan.nota = notaPack(($('eNota') || {}).value || no.teks, { jb: no.jb, token: no.token, runding: true, pjj: pjjSel }); panel(); }; });

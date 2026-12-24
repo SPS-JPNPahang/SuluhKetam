@@ -48,12 +48,9 @@ var EGT = (function () {
   function kurang2(x) { var t = thn(lantikOf(x)); return t != null && t < 2; }
   function pasangan(x) { var pk = x.data && x.data.pasangan_kp; if (!pk) return null; return (cache || []).filter(function (y) { return y.data && y.data.kp && y.data.kp.replace(/\D/g, '') === pk; })[0] || null; }
   function kahwinOf(x) { var s = String((x.data && x.data.status_kahwin) || '').toUpperCase(); return /KAHWIN/.test(s) && !/BELUM/.test(s); }
-  function pjjAuto(x) {
-    if (!kahwinOf(x)) return false; var d = x.data || {};
-    if (+String(d.tempoh_berasingan || '').replace(/\D/g, '') > 0) return true;
-    var pn = String(d.pasangan_negeri_kerja || '').toUpperCase().trim(); if (!pn) return false;
-    var home = (x.jenis === 'masuk' ? String(sv(x, 'DARI NEGERI') || '') : 'PAHANG').toUpperCase().replace(/^PPD\s+/, '').trim();
-    return !!home && pn.indexOf(home) < 0 && home.indexOf(pn) < 0;
+  function pjjAuto(x) {   // PJJ = berkahwin + tempoh berasingan > 0 bulan (penanda paling kukuh dari data)
+    if (!kahwinOf(x)) return false;
+    return +String((x.data || {}).tempoh_berasingan || '').replace(/\D/g, '') > 0;
   }
   function pjjFinal(x) { var o = notaOf(x).pjj; if (o === 'Y') return true; if (o === 'N') return false; return pjjAuto(x); }
 

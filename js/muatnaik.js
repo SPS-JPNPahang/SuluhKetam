@@ -180,6 +180,22 @@ function parseEgt(teks, jenis) {
   var stat = []; hdr.forEach(function (h, i) { if (/STATUS|SOKONGAN|ULASAN|DILULUSKAN|PENGESAH/i.test(h) && h) stat.push([h, i]); });
   function cariKP(d) { for (var j=0;j<d.length;j++) if (/^\d{12}$/.test(d[j]) || /^(RF|T|G|TT|PL)\d{5,}$/i.test(d[j])) return j; return -1; }
   function cariNo(d) { for (var j=0;j<d.length;j++) if (/^[A-Za-z]\d{7,}$/.test(d[j])) return j; return -1; }
+  /* ANCHOR IKUT NILAI — medan ekor (blok pasangan + tarikh tamat) kerap tersasar sebab eksport KPM
+     gugurkan sel kosong di blok 'DILULUSKAN'. Cari ikut corak nilai supaya tahan anjakan lajur. */
+  function cariPas(d) {   // pusat pada STATUS KAHWIN (berkahwin sahaja); cari jiran ikut jenis — tahan beza susunan keluar/masuk
+    for (var s = 0; s < d.length; s++) {
+      if (!/^(BERKAHWIN|DUDA|JANDA|KAHWIN SEMULA)/i.test(d[s] || '')) continue;
+      var kp = '', nama = '', tk = '', tempoh = '', jj = -1;
+      for (var j = s - 1; j >= 0 && j >= s - 5; j--) { var dig = String(d[j] || '').replace(/\D/g, ''); if (dig.length >= 11 && dig.length <= 13 && /^\d+$/.test(String(d[j]).replace(/[\s-]/g, ''))) { kp = dig; jj = j; break; } }
+      if (jj >= 0) { if (/[A-Za-z]{3,}/.test(d[jj - 1] || '') && !/^\d/.test(d[jj - 1] || '')) nama = d[jj - 1]; else if (/[A-Za-z]{3,}/.test(d[jj + 1] || '')) nama = d[jj + 1]; }
+      for (var k = Math.max(0, s - 2); k <= Math.min(d.length - 1, s + 2); k++) if (/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(d[k] || '')) { tk = d[k]; break; }
+      for (var t = s + 1; t <= Math.min(d.length - 1, s + 3); t++) if (/^\d{1,3}$/.test(d[t] || '')) { tempoh = d[t]; break; }
+      if (kp || nama) return { nama: nama, kp: kp, tkahwin: tk, skahwin: d[s], tempoh: tempoh };
+    }
+    return null;
+  }
+  function cariSKahwin(d) { for (var j = 0; j < d.length; j++) if (/^(BERKAHWIN|BUJANG|BELUM|DUDA|JANDA|KAHWIN)/i.test(d[j] || '')) return d[j]; return ''; }
+  function cariTamat(d) { for (var j = 0; j < d.length; j++) { if (/@/.test(d[j] || '')) { for (var k = j - 1; k >= 0 && k >= j - 4; k--) if (/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(d[k] || '')) return d[k]; } } return ''; }
   function at(d, i, off) { if (i < 0) return ''; var di = (iNa >= 0 && i >= iNa) ? i + off : i; return d[di] || ''; }
   function katRow(d, off) {   // kategori ikut DATA: kod CB=rendah/CE=menengah; jika tidak, ikut jawatan
     var ku = String(at(d, iKodS, off) || '').toUpperCase();
@@ -192,6 +208,7 @@ function parseEgt(teks, jenis) {
   var out = [];
   data.forEach(function (d) {
     var nj = cariNo(d);
+    var pb = cariPas(d), ttamat = cariTamat(d), skahwin = cariSKahwin(d);
     var no = (iNo >= 0 && /^[A-Za-z]\d{7,}$/.test(d[iNo] || '')) ? d[iNo] : (nj >= 0 ? d[nj] : (iNo >= 0 ? d[iNo] : ''));
     if (!no) return;
     var off = (nj >= 0 && iNo >= 0) ? (nj - iNo) : 0; if (off < 0) off = 0;   // lajur tambahan sebelum NO. PERMOHONAN
@@ -204,13 +221,13 @@ function parseEgt(teks, jenis) {
         ppd_asal: at(d, iPpd, off) || at(d, iDari, off), subjek: at(d, iSub, off), opsyen: at(d, iDom, off),
         ppd_dipohon: at(d, iPd, off) || at(d, iKePpd, off), persetujuan_ppd: at(d, iPsj, off),
         ke_negeri: at(d, iKeNeg, off), alasan: at(d, iAla, off), jenis_guru: at(d, iJG, off),
-        pasangan_kp: String(at(d, iPasKp, off) || '').replace(/\D/g, ''), pasangan_nama: at(d, iPasNm, off),
+        pasangan_kp: pb ? pb.kp : '', pasangan_nama: pb ? pb.nama : '',
         tarikh_lantik: at(d, iTl, off),
         gred: at(d, iGred, off), jawatan_utama: at(d, iJaw, off), jenis_sek: at(d, iJSek, off),
         wajaran: at(d, iWaj, off), catatan: at(d, iCat, off),
-        status_kahwin: at(d, iSKwn, off), tarikh_kahwin: at(d, iTKwn, off), pasangan_kerja: at(d, iPekPas, off),
-        pasangan_negeri_kerja: at(d, iNegKj, off), tempoh_berasingan: at(d, iBerasing, off),
-        sesi: at(d, iSesiP, off), tarikh_tamat: at(d, iTamat, off), setuju_bawa: at(d, iSetujuPsg, off),
+        status_kahwin: skahwin || at(d, iSKwn, off), tarikh_kahwin: pb ? pb.tkahwin : '', pasangan_kerja: '',
+        pasangan_negeri_kerja: '', tempoh_berasingan: pb ? pb.tempoh : '',
+        sesi: at(d, iSesiP, off), tarikh_tamat: ttamat || at(d, iTamat, off), setuju_bawa: at(d, iSetujuPsg, off),
         ke_ppd2: at(d, iKePd2, off), lama_negeri: at(d, iLamaN, off), lama_daerah: at(d, iLamaD, off),
         opsyen1: at(d, iOp1, off), opsyen2: at(d, iOp2, off), pengkhususan: at(d, iPeng, off), kelulusan: at(d, iKelul, off) } });
   });
@@ -269,5 +286,3 @@ function unzip(buf) {
   if (typeof DecompressionStream === 'undefined') return Promise.reject(new Error('Pelayar terlalu lama untuk membuka zip. Sila guna fail .txt.'));
   return new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
 }
-
-

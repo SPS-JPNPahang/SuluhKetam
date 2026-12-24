@@ -750,3 +750,65 @@ body.penuh .side{ display:none; }
 .ketamspin .ketam{width:100%;height:100%}
 @keyframes ketamSpin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){ .ketamspin{animation-duration:3s} }
+
+/* ===================================================================
+   eGTukar v2 — bar atas + laci tapisan + JADUAL akordion + panel
+   (TAMBAH di hujung styles.css. Kelas lama egwrap/egside tidak lagi diguna.)
+   =================================================================== */
+.egtop{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin-bottom:12px}
+.egtop-r{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.egcari{min-width:240px;flex:1;min-height:38px;border:1px solid var(--line);border-radius:10px;padding:0 12px;font:inherit;font-size:14px;background:var(--app,#14161C);color:var(--ink)}
+.btn.sm{min-height:34px;padding:0 12px;font-size:13px}
+/* laci tapisan (tersembunyi lalai) */
+.egflt{display:none;margin-bottom:14px}
+.egflt.on{display:block}
+.egflt-in{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;align-items:end}
+.egflt-in .fld{margin:0}
+.egflt-in .reset{grid-column:1/-1;justify-self:start}
+.egsum{font-size:13px;color:var(--mute);margin:0 0 10px}
+.egsum b{color:var(--ink)}
+/* akordion PPD */
+.egacc{border:1px solid var(--line);border-radius:12px;margin-bottom:8px;overflow:hidden;background:var(--card)}
+.egacch{width:100%;display:flex;align-items:center;gap:10px;padding:12px 14px;background:none;border:0;color:var(--ink);font:inherit;font-weight:700;cursor:pointer;text-align:left}
+.egacch:hover{background:var(--soft)}
+.egacch .egcar{width:0;height:0;border-left:6px solid var(--mute);border-top:5px solid transparent;border-bottom:5px solid transparent;transition:transform .15s;flex:none}
+.egacc.open .egacch .egcar{transform:rotate(90deg)}
+.egacch b{font-size:14px}
+.egacch .egn{color:var(--mute);font-weight:600;font-size:12.5px}
+.egacch.has-belum b{color:var(--pri-dd)}
+.egbadge{margin-left:auto;font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px}
+.egacch .egbadge+.egbadge{margin-left:6px}
+.egbadge.red{background:#2E1B1A;color:#F0857B} .egbadge.ok{background:#15291C;color:#6FD98A} .egbadge.warn{background:#2E2612;color:#F2C94C}
+/* jadual pemohon */
+.egtblw{overflow-x:auto;border-top:1px solid var(--line)}
+.egtbl{width:100%;border-collapse:collapse;font-size:13px}
+.egtbl th{text-align:left;font-size:11px;letter-spacing:.04em;color:var(--mute);font-weight:800;padding:8px 12px;background:var(--soft);white-space:nowrap}
+.egtbl th.num,.egtbl td.num{text-align:right;font-variant-numeric:tabular-nums}
+.egtbl td{padding:9px 12px;border-top:1px solid var(--line);vertical-align:top}
+.egtbl tbody tr{cursor:pointer}
+.egtbl tbody tr:hover td{background:#20283a}
+.egtbl .egnm b{display:block;color:var(--pri-dd);font-size:13.5px}
+.egtbl .egnm small{color:var(--mute);font-size:11px}
+.egtbl .eght{color:var(--mute);white-space:nowrap}
+.egtbl .egtag{white-space:nowrap}
+.egtbl tr.st-setuju td{box-shadow:inset 3px 0 0 #639922}
+.egtbl tr.st-kiv td{box-shadow:inset 3px 0 0 #BA7517}
+.egtbl tr.st-tidak td{box-shadow:inset 3px 0 0 #185FA5}
+.egempty{padding:16px;color:var(--mute);font-size:13px;border-top:1px solid var(--line)}
+/* cadangan / calon token */
+.egdet{padding:0}
+.egdet>summary{list-style:none;cursor:pointer;padding:14px 16px;font-weight:800;color:var(--pri-dd);display:flex;align-items:center;gap:8px}
+.egdet>summary::-webkit-details-marker{display:none}
+.egdet[open]>summary{border-bottom:1px solid var(--line)}
+.egcad{display:flex;flex-direction:column;gap:6px;padding:12px 14px}
+.egcadr{display:flex;flex-direction:column;text-align:left;gap:2px;background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:9px 12px;color:var(--ink);cursor:pointer;font:inherit}
+.egcadr:hover{border-color:var(--pri)}
+.egcadr.pick{border-color:var(--pri);box-shadow:0 0 0 2px var(--pri) inset;background:var(--pri-l)}
+.egcadr b{font-size:13.5px;color:var(--pri-dd)} .egcadr span{font-size:12px;color:var(--mute)}
+.fldlbl{display:block;font-size:11px;font-weight:700;letter-spacing:.04em;color:var(--mute);margin:4px 0 6px}
+/* Keputusan SPS */
+.egpjj .sgb.on{background:var(--pri);color:#fff}
+.egnota{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:inherit;font-size:14px;background:var(--app,#14161C);color:var(--ink);resize:vertical}
+.egacts{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.egacts .btn{min-width:120px;justify-content:center}
+.chip.warn{background:#2E2612;color:#F2C94C}

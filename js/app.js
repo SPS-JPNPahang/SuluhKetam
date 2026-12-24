@@ -186,14 +186,13 @@ function parseCSV(teks) {
 }
 
 
-function logout() { try { localStorage.removeItem('pgp_token'); localStorage.removeItem('pgp_user'); } catch(e){} location.reload(); }
+function logout() { try { localStorage.removeItem('pgp_token'); localStorage.removeItem('pgp_user'); if (window.EGT && EGT.reset) EGT.reset(); } catch(e){} location.reload(); }
 
 /* ===== mulaSesi (webapp) — digantikan di bawah; ambil hanya rujukan ===== */
 
 /* ---- login + boot (webapp): minta log masuk setiap kali (tiada auto-masuk) ---- */
 function mulaSesi() {
   roleGate();
-  if (window.EGT && EGT.reset) EGT.reset();   // eGTukar muat semula dari backend setiap log masuk (tiada cache lama)
   var hl = $('hdLogout'); if (hl) hl.onclick = logout;
   document.body.classList.remove('locked');
   if ($('lBtn')) $('lBtn').disabled = false;

@@ -190,7 +190,7 @@ function parseEgt(teks, jenis) {
       if (jj >= 0) { if (/[A-Za-z]{3,}/.test(d[jj - 1] || '') && !/^\d/.test(d[jj - 1] || '')) nama = d[jj - 1]; else if (/[A-Za-z]{3,}/.test(d[jj + 1] || '')) nama = d[jj + 1]; }
       for (var k = Math.max(0, s - 2); k <= Math.min(d.length - 1, s + 2); k++) if (/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(d[k] || '')) { tk = d[k]; break; }
       for (var t = s + 1; t <= Math.min(d.length - 1, s + 3); t++) if (/^\d{1,3}$/.test(d[t] || '')) { tempoh = d[t]; break; }
-      if (kp || nama) return { nama: nama, kp: kp, tkahwin: tk, skahwin: d[s], tempoh: tempoh };
+      if (kp || nama) return { nama: nama, kp: kp, tkahwin: tk, skahwin: d[s], tempoh: tempoh, s: s };
     }
     return null;
   }
@@ -209,6 +209,9 @@ function parseEgt(teks, jenis) {
   data.forEach(function (d) {
     var nj = cariNo(d);
     var pb = cariPas(d), ttamat = cariTamat(d), skahwin = cariSKahwin(d);
+    // offset tempatan di sekitar blok pasangan (STATUS KAHWIN jadi penanda) utk medan berdekatan: Pekerjaan & Negeri bertugas pasangan
+    var locOff = (pb && iSKwn >= 0) ? (pb.s - iSKwn) : null;
+    function atLoc(i) { if (i < 0 || locOff === null) return ''; var di = i + locOff; return (di >= 0 && di < d.length) ? (d[di] || '') : ''; }
     var no = (iNo >= 0 && /^[A-Za-z]\d{7,}$/.test(d[iNo] || '')) ? d[iNo] : (nj >= 0 ? d[nj] : (iNo >= 0 ? d[iNo] : ''));
     if (!no) return;
     var off = (nj >= 0 && iNo >= 0) ? (nj - iNo) : 0; if (off < 0) off = 0;   // lajur tambahan sebelum NO. PERMOHONAN
@@ -225,8 +228,8 @@ function parseEgt(teks, jenis) {
         tarikh_lantik: at(d, iTl, off),
         gred: at(d, iGred, off), jawatan_utama: at(d, iJaw, off), jenis_sek: at(d, iJSek, off),
         wajaran: at(d, iWaj, off), catatan: at(d, iCat, off),
-        status_kahwin: skahwin || at(d, iSKwn, off), tarikh_kahwin: pb ? pb.tkahwin : '', pasangan_kerja: '',
-        pasangan_negeri_kerja: '', tempoh_berasingan: pb ? pb.tempoh : '',
+        status_kahwin: skahwin || at(d, iSKwn, off), tarikh_kahwin: pb ? pb.tkahwin : '', pasangan_kerja: atLoc(iPekPas),
+        pasangan_negeri_kerja: atLoc(iNegKj), tempoh_berasingan: pb ? pb.tempoh : '',
         sesi: at(d, iSesiP, off), tarikh_tamat: ttamat || at(d, iTamat, off), setuju_bawa: at(d, iSetujuPsg, off),
         ke_ppd2: at(d, iKePd2, off), lama_negeri: at(d, iLamaN, off), lama_daerah: at(d, iLamaD, off),
         opsyen1: at(d, iOp1, off), opsyen2: at(d, iOp2, off), pengkhususan: at(d, iPeng, off), kelulusan: at(d, iKelul, off) } });
@@ -286,3 +289,5 @@ function unzip(buf) {
   if (typeof DecompressionStream === 'undefined') return Promise.reject(new Error('Pelayar terlalu lama untuk membuka zip. Sila guna fail .txt.'));
   return new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
 }
+
+

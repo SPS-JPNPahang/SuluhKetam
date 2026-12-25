@@ -7,10 +7,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script>(function(){try{var t=localStorage.getItem('pgp-tema');if(t!=='light'&&t!=='dark')t='dark';document.documentElement.setAttribute('data-theme',t);}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();</script>
 <link rel="stylesheet" href="css/styles.css">
 </head>
 <body class="locked">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-sun" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></g></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.3 6.3 0 0 0 10.5 10.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-suluh" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
     <path d="M6 8h9l-2 4v7a1.5 1.5 0 0 1-1.5 1.5h-2A1.5 1.5 0 0 1 8 19v-7z"/><path d="M6 8V6.5A1.5 1.5 0 0 1 7.5 5h6A1.5 1.5 0 0 1 15 6.5V8"/>
     <path d="M10.5 14v2"/><path d="M18 5l2.5-2M18.5 9h3M18 12.5l2.3 1.8"/></g></symbol>
@@ -75,6 +78,7 @@
       <button class="tab adminOnly" role="tab" aria-selected="false" type="button" id="tabE"><svg class="ico"><use href="#i-pas"/></svg>eGTukar</button>
       <button class="tab" role="tab" aria-selected="false" type="button" id="tabTet"><svg class="ico"><use href="#i-up"/></svg>TETAPAN</button>
     </nav>
+    <button class="hdtema" id="hdTema" type="button" title="Tukar tema" aria-label="Tukar tema cerah/gelap"><svg class="ico"><use href="#i-sun"/></svg></button>
     <button class="hdlo" id="hdLogout" type="button">Log keluar</button>
   </div>
 </header>
@@ -153,5 +157,6 @@
 <script src="js/bskg.js"></script>
 <script src="js/tetapan.js"></script>
 <script src="js/app.js"></script>
+<script src="js/tema.js"></script>
 </body>
 </html>

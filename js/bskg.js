@@ -59,19 +59,22 @@ var BSKG = (function () {
   function pctCell(c,b){ var p=pct(c,b); var cls=p<85?'neg':p<98?'warn':'pos'; return '<span class="'+cls+'">'+p.toFixed(2)+'%</span>'; }
   function d2(x){ return Math.round((+x||0)*100)/100; }
   /* C-B satu subjek di satu PPD (untuk impak eGTukar) */
-  function cbPPD(subjek, ppd) {
+  // padan NAMA OPSYEN PENUH (bukan 6-huruf) + tapis PERINGKAT (lvl2 = kategori rekod; lalai = lvl modul)
+  function cbPPD(subjek, ppd, lvl2) {
     if (!subjek) return null;
-    var u = String(subjek).toUpperCase();
-    var pp = (R['bskg_r_ppd']||[]).concat(R['bskg_m_ppd']||[]);
-    var hit = pp.filter(function(x){ return !skipJum(x.jawatan_opsyen) && String(x.jawatan_opsyen||'').toUpperCase().indexOf(u.slice(0,6))>-1 && (!ppd || ppdName(x).toUpperCase().indexOf(String(ppd).toUpperCase().replace('PPD ',''))>-1); });
+    var u = opNm(String(subjek)).toUpperCase().trim();
+    var L = (lvl2 === 'r' || lvl2 === 'm') ? lvl2 : lvl;
+    var pp = R['bskg_' + L + '_ppd'] || [];
+    var hit = pp.filter(function(x){ return !skipJum(x.jawatan_opsyen) && opNm(x.jawatan_opsyen).toUpperCase().trim() === u && (!ppd || ppdName(x).toUpperCase().indexOf(String(ppd).toUpperCase().replace('PPD ','').trim())>-1); });
     if (!hit.length) return null;
     var s=0; hit.forEach(function(x){ s+=cb(x); }); return s;
   }
-  function bcPPD(subjek, ppd) {   // {b,c} dijumlah — untuk laporan eGTukar (% sebelum/selepas)
+  function bcPPD(subjek, ppd, lvl2) {   // {b,c} dijumlah — untuk laporan eGTukar (% sebelum/selepas)
     if (!subjek) return null;
-    var u = String(subjek).toUpperCase();
-    var pp = (R['bskg_r_ppd']||[]).concat(R['bskg_m_ppd']||[]);
-    var hit = pp.filter(function(x){ return !skipJum(x.jawatan_opsyen) && String(x.jawatan_opsyen||'').toUpperCase().indexOf(u.slice(0,6))>-1 && (!ppd || ppdName(x).toUpperCase().indexOf(String(ppd).toUpperCase().replace('PPD ',''))>-1); });
+    var u = opNm(String(subjek)).toUpperCase().trim();
+    var L = (lvl2 === 'r' || lvl2 === 'm') ? lvl2 : lvl;
+    var pp = R['bskg_' + L + '_ppd'] || [];
+    var hit = pp.filter(function(x){ return !skipJum(x.jawatan_opsyen) && opNm(x.jawatan_opsyen).toUpperCase().trim() === u && (!ppd || ppdName(x).toUpperCase().indexOf(String(ppd).toUpperCase().replace('PPD ','').trim())>-1); });
     if (!hit.length) return null;
     var b=0,c=0; hit.forEach(function(x){ b+=f(x.B_keperluan); c+=f(x.C_jum); }); return {b:b,c:c};
   }

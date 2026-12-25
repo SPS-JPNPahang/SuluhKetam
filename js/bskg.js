@@ -141,7 +141,6 @@ var BSKG = (function () {
         '<input type="search" id="fmSubQ" placeholder="Cari opsyen…" autocomplete="off">'+
         '<div class="picklist" id="fmSubList">'+(ops.length?ops.map(function(o){return '<label class="pkitem"><input type="checkbox" data-sub="'+esc(o)+'"'+(fM.subMul[o]?' checked':'')+'><span>'+esc(opNm(o))+'</span></label>';}).join(''):'<p class="nil" style="padding:6px">Tiada opsyen.</p>')+'</div>'+
         '<p class="note2" style="margin:4px 0 0">Tiada tanda = semua opsyen. Tanda satu atau lebih untuk tapis.</p></div>';
-      h+='<div class="fld"><label>NORMA</label><div class="chips2"><label><input type="checkbox" id="fmDN" '+(fM.dn?'checked':'')+'>Dalam Norma</label><label><input type="checkbox" id="fmLN" '+(fM.ln?'checked':'')+'>Luar Norma</label></div></div>';
       h+=selKV('Jenis','fmJen',[['semua','Semua'],['opsyen','Opsyen mengajar'],['jawatan','Guru Berjawatan']],fM.jenis);
       h+=selKV('Status','fmSt',[['semua','Semua'],['kurang','Kurang guru'],['cukup','Cukup'],['lebih','Lebih guru']],fM.status);
       h+='<div class="fld"><label>PPD</label><select id="fmPpd"><option value="">Semua PPD (ikut daerah)</option>'+ppdSenarai().map(function(p){return '<option'+(p===fM.ppd?' selected':'')+'>'+esc(p)+'</option>';}).join('')+'</select></div>';
@@ -160,7 +159,6 @@ var BSKG = (function () {
       var sq=$('fmSubQ'); if(sq) sq.oninput=function(){ var q=this.value.toUpperCase(); qa('.pkitem',$('bflt')).forEach(function(l){ l.style.display=l.textContent.toUpperCase().indexOf(q)>-1?'':'none'; }); };
       var sAll=$('fmSubAll'); if(sAll) sAll.onclick=function(){ opsyenList().forEach(function(o){fM.subMul[o]=1;}); filterPanel(); mini(); };
       var sNone=$('fmSubNone'); if(sNone) sNone.onclick=function(){ fM.subMul={}; filterPanel(); mini(); };
-      $('fmDN').onchange=function(){fM.dn=this.checked;mini();}; $('fmLN').onchange=function(){fM.ln=this.checked;mini();};
       $('fmJen').onchange=function(){fM.jenis=this.value;mini();}; $('fmSt').onchange=function(){fM.status=this.value;mini();};
       $('fmPpd').onchange=function(){fM.ppd=this.value;fM.buka={};mini();}; $('fmQ').oninput=function(){fM.q=this.value;mini();};
     } else if (sub==='heat'){ pickerWire('heat'); }
@@ -169,81 +167,133 @@ var BSKG = (function () {
   function hk(k,t,on){return '<label><input type="checkbox" id="fh_'+k+'" '+(on?'checked':'')+'>'+t+'</label>';}
   function selKV(label,id,opts,val){ return '<div class="fld"><label>'+label+'</label><select id="'+id+'">'+opts.map(function(o){return '<option value="'+o[0]+'"'+(o[0]===val?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select></div>'; }
 
-  /* ================= Mini BSKG ================= */
-  function detTab(arr){ return '<table class="bt sub"><thead><tr><th>Opsyen / Jawatan</th><th>Keperluan</th><th>Pengisian</th><th>%</th><th>Status</th></tr></thead><tbody>'+
-      arr.map(function(d){ return '<tr><td>'+esc(opNm(d.op))+(d.jaw?' <span class="tagn ln">berjawatan</span>':'')+'</td><td>'+f2(d.b)+'</td><td>'+fi(d.c)+'</td><td>'+pctCell(d.c,d.b)+'</td><td>'+stBadge(d.c-d.b)+'</td></tr>'; }).join('')+'</tbody></table>'; }
-  function binaSekolah(){
-    var rows = R['bskg_'+lvl+'_sek'] || [], selU = Object.keys(fM.subMul||{}).map(function(s){return s.toUpperCase();});
-    var map={}, order=[];
+  /* ================= Mini BSKG — eOperasi (baris JUMLAH; seksyen=baris; Waran+HAD) ================= */
+  /* seksyen aktif (tab): 'all' | 'dn' | 't6' | 'ln' */
+  function miniSecList(){ return (lvl==='m')
+    ? [['all','Keseluruhan'],['dn','Dalam Norma'],['t6','Tingkatan 6'],['ln','Luar Norma']]
+    : [['all','Keseluruhan'],['dn','Dalam Norma'],['ln','Luar Norma']]; }
+  function secNama(k){ return k==='all'?'Keseluruhan':k==='dn'?'Dalam Norma':k==='t6'?'Tingkatan 6':'Luar Norma'; }
+  function pctA(c,a){ var p=a>0?(c/a*100):0; var cls=p<85?'neg':p<98?'warn':'pos'; return '<span class="'+cls+'">'+p.toFixed(2)+'%</span>'; }
+  function hadCell(a,c){ var n=Math.round((a-c)*100)/100; var t=(n>0?'+':'')+(n===Math.round(n)?Math.round(n):n.toFixed(2)); var cls=n>0?'pos':n<0?'neg':'zero'; return '<span class="had '+cls+'">'+t+'</span>'; }
+  function addS(t,s){ if(!s)return; t.a+=s.a; t.b+=s.b; t.c+=s.c; }
+  function newS(){ return {a:0,b:0,c:0}; }
+  /* agregat PPD: tiada tapisan opsyen/jenis -> baca baris JUMLAH (100% eOperasi); ada tapisan -> jumlah baris opsyen (subset) */
+  function miniAgg(){
+    var pp=R['bskg_'+lvl+'_ppd']||[];
+    var selU=Object.keys(fM.subMul||{}).map(function(s){return opNm(s).toUpperCase().trim();});
+    var jenF=fM.jenis||'semua';
+    var useJumlah = (!selU.length && jenF==='semua');
+    var byP={}, order=[];
+    function slot(p){ if(!byP[p]){ byP[p]={ppd:p, ln:null, t6:null, dn:null, all:null }; order.push(p); } return byP[p]; }
+    if(useJumlah){
+      /* baca baris JUMLAH seksyen sahaja (LN, TINGKATAN 6, DN). KESELURUHAN diabai — lajur Keperluannya kosong dalam eksport */
+      pp.forEach(function(x){
+        var jo=String(x.jawatan_opsyen||'').toUpperCase().trim(), sec;
+        if(jo==='JUMLAH TINGKATAN 6') sec='t6';
+        else if(jo==='JUMLAH') sec=(String(x.seksyen||'').toUpperCase()==='LN')?'ln':'dn';
+        else return;
+        slot(ppdName(x))[sec]={a:f(x.A_penyata_sijil), b:f(x.B_keperluan), c:f(x.C_jum)};
+      });
+    } else {
+      pp.forEach(function(x){
+        if(skipJum(x.jawatan_opsyen)) return;
+        var jaw=isBerjawatan(x.jawatan_opsyen);
+        if(jenF==='jawatan'&&!jaw) return; if(jenF==='opsyen'&&jaw) return;
+        if(selU.length){ var oU=opNm(x.jawatan_opsyen).toUpperCase().trim(); if(selU.indexOf(oU)<0) return; }
+        var g=slot(ppdName(x));
+        var sx=(String(x.seksyen||'').toUpperCase()==='LN')?'ln':(isT6(x.jawatan_opsyen)?'t6':'dn');
+        if(!g[sx]) g[sx]=newS(); addS(g[sx], {a:f(x.A_penyata_sijil), b:f(x.B_keperluan), c:f(x.C_jum)});
+      });
+    }
+    /* Keseluruhan = LN + T6 + DN (kedua-dua mod) — konsisten & padan eOperasi */
+    order.forEach(function(p){ var g=byP[p], t=newS(); addS(t,g.ln); addS(t,g.t6); addS(t,g.dn); g.all=t; });
+    return {byP:byP, order:order, useJumlah:useJumlah};
+  }
+  /* butiran sekolah (per PPD, per seksyen) — jumlah baris opsyen fail SEKOLAH; indikatif (peta nama) */
+  function miniSchools(){
+    var rows=R['bskg_'+lvl+'_sek']||[], byP={};
+    var selU=Object.keys(fM.subMul||{}).map(function(s){return opNm(s).toUpperCase().trim();});
+    var jenF=fM.jenis||'semua';
     rows.forEach(function(x){
       if(skipJum(x.jawatan_opsyen)) return;
-      var sx=String(x.seksyen||'').toUpperCase(); if(sx!=='LN')sx='DN';
-      if(sx==='DN'&&!fM.dn) return; if(sx==='LN'&&!fM.ln) return;
       var jaw=isBerjawatan(x.jawatan_opsyen);
-      if(fM.jenis==='jawatan'&&!jaw) return; if(fM.jenis==='opsyen'&&jaw) return;
-      if(selU.length){ var oU=String(x.jawatan_opsyen||'').toUpperCase(); if(!selU.some(function(s){return oU.indexOf(s)>-1||s.indexOf(oU)>-1;})) return; }
-      var k=x.id_sekolah||sekName(x);
-      if(!map[k]){ map[k]={kod:x.id_sekolah||'',nama:sekName(x),ppd:sekPpd(x),dn:{b:0,c:0},ln:{b:0,c:0},dnD:[],lnD:[]}; order.push(k); }
-      var g=map[k], b=f(x.B_keperluan), c=f(x.C_jum);
-      if(sx==='LN'){g.ln.b+=b;g.ln.c+=c;g.lnD.push({op:x.jawatan_opsyen||'',b:b,c:c,jaw:jaw});} else {g.dn.b+=b;g.dn.c+=c;g.dnD.push({op:x.jawatan_opsyen||'',b:b,c:c,jaw:jaw});}
+      if(jenF==='jawatan'&&!jaw) return; if(jenF==='opsyen'&&jaw) return;
+      if(selU.length){ var oU=opNm(x.jawatan_opsyen).toUpperCase().trim(); if(selU.indexOf(oU)<0) return; }
+      var p=sekPpd(x), k=x.id_sekolah||sekName(x);
+      var sx=(String(x.seksyen||'').toUpperCase()==='LN')?'ln':(isT6(x.jawatan_opsyen)?'t6':'dn');
+      if(!byP[p]) byP[p]={};
+      if(!byP[p][k]) byP[p][k]={kod:x.id_sekolah||'', nama:sekName(x), ln:newS(), t6:newS(), dn:newS()};
+      addS(byP[p][k][sx], {a:f(x.A_penyata_sijil), b:f(x.B_keperluan), c:f(x.C_jum)});
     });
-    var list=order.map(function(k){return map[k];});
-    if(fM.q){ var qU=fM.q.toUpperCase(); list=list.filter(function(s){return (s.nama+' '+s.kod).toUpperCase().indexOf(qU)>-1;}); }
-    if(fM.status!=='semua') list=list.filter(function(s){ var t=(s.dn.c-s.dn.b)+(s.ln.c-s.ln.b); return fM.status==='kurang'?t<0:fM.status==='lebih'?t>0:t===0; });
-    return list;
+    return byP;
   }
-  function susun(list){ var c=fM.sortC; if(!c) return list;
-    function key(s){ return c==='nama'?s.nama : c==='dnb'?s.dn.b : c==='dnc'?s.dn.c : c==='dns'?(s.dn.c-s.dn.b) : c==='lnb'?s.ln.b : c==='lnc'?s.ln.c : (s.ln.c-s.ln.b); }
-    return list.slice().sort(function(a,b){ var ka=key(a),kb=key(b); if(typeof ka==='string') return fM.sortD*ka.localeCompare(kb); return fM.sortD*(ka-kb); });
-  }
-  function thSort(c,t,grp){ var on=fM.sortC===c; return '<th class="'+(grp||'')+' sortable'+(on?' on':'')+'" data-sc="'+c+'">'+t+'<span class="sar">'+(on?(fM.sortD>0?'▲':'▼'):'')+'</span></th>'; }
-  function miniHead(){ return '<colgroup><col style="width:20%"><col style="width:8%"><col style="width:8%"><col style="width:10%"><col style="width:9%"><col style="width:8%"><col style="width:8%"><col style="width:10%"><col style="width:9%"></colgroup><thead><tr>'+thSort('nama','Sekolah / Unit')+'<th colspan="4" class="hdn">DALAM NORMA</th><th colspan="4" class="hln">LUAR NORMA</th></tr>'+
-    '<tr><th class="sortable" style="visibility:hidden"></th>'+thSort('dnb','Keperluan','grp-dn')+thSort('dnc','Pengisian','grp-dn')+'<th class="grp-dn">%</th>'+thSort('dns','Status','grp-dn')+thSort('lnb','Keperluan','grp-ln')+thSort('lnc','Pengisian','grp-ln')+'<th class="grp-ln">%</th>'+thSort('lns','Status','grp-ln')+'</tr></thead>'; }
-  function sekBaris(s,i){ var dd=s.dn.c-s.dn.b, ld=s.ln.c-s.ln.b;
-    return '<tr class="exp" data-i="'+i+'"><td class="snm">'+esc(s.nama)+' <span class="kodx">'+esc(s.kod)+'</span></td>'+
-      '<td class="grp-dn clik" data-dn="'+i+'"><span class="caret"></span>'+f2(s.dn.b)+'</td><td class="grp-dn clik" data-dn="'+i+'">'+fi(s.dn.c)+'</td><td class="grp-dn clik" data-dn="'+i+'">'+pctCell(s.dn.c,s.dn.b)+'</td><td class="grp-dn clik" data-dn="'+i+'">'+stBadge(dd)+'</td>'+
-      '<td class="grp-ln clik" data-ln="'+i+'"><span class="caret"></span>'+f2(s.ln.b)+'</td><td class="grp-ln clik" data-ln="'+i+'">'+fi(s.ln.c)+'</td><td class="grp-ln clik" data-ln="'+i+'">'+pctCell(s.ln.c,s.ln.b)+'</td><td class="grp-ln clik" data-ln="'+i+'">'+stBadge(ld)+'</td></tr>'+
-      '<tr class="detail hide" data-dd="'+i+'"><td colspan="9"><div class="detwrap"><div class="dethd grp-dn">DALAM NORMA — '+esc(s.nama)+'</div>'+(s.dnD.length?detTab(s.dnD):'<p class="nil">Tiada butiran Dalam Norma.</p>')+'</div></td></tr>'+
-      '<tr class="detail hide" data-dl="'+i+'"><td colspan="9"><div class="detwrap"><div class="dethd grp-ln">LUAR NORMA — '+esc(s.nama)+'</div>'+(s.lnD.length?detTab(s.lnD):'<p class="nil">Tiada butiran Luar Norma.</p>')+'</div></td></tr>'; }
-  function jumBaris(list){ var db=0,dc=0,lb=0,lc=0; list.forEach(function(s){db+=s.dn.b;dc+=s.dn.c;lb+=s.ln.b;lc+=s.ln.c;});
-    return '<tr class="jum"><td class="snm">JUMLAH</td>'+
-      '<td class="grp-dn">'+f2(db)+'</td><td class="grp-dn">'+fi(dc)+'</td><td class="grp-dn">'+pctCell(dc,db)+'</td><td class="grp-dn">'+stBadge(dc-db)+'</td>'+
-      '<td class="grp-ln">'+f2(lb)+'</td><td class="grp-ln">'+fi(lc)+'</td><td class="grp-ln">'+pctCell(lc,lb)+'</td><td class="grp-ln">'+stBadge(lc-lb)+'</td></tr>'; }
-  function wireMini(){
-    qa('[data-sc]',$('bView')).forEach(function(th){ th.onclick=function(){ var c=th.dataset.sc; if(fM.sortC===c)fM.sortD=-fM.sortD; else{fM.sortC=c;fM.sortD=1;} mini(); }; });
-    qa('[data-dn]',$('bView')).forEach(function(c){ c.onclick=function(){ var i=c.dataset.dn; qa('[data-dd="'+i+'"]',$('bView'))[0].classList.toggle('hide'); var row=qa('.exp[data-i="'+i+'"]',$('bView'))[0]; if(row)row.classList.toggle('dnopen'); }; });
-    qa('[data-ln]',$('bView')).forEach(function(c){ c.onclick=function(){ var i=c.dataset.ln; qa('[data-dl="'+i+'"]',$('bView'))[0].classList.toggle('hide'); var row=qa('.exp[data-i="'+i+'"]',$('bView'))[0]; if(row)row.classList.toggle('lnopen'); }; });
+  function schAll(o){ var t=newS(); addS(t,o.ln); addS(t,o.t6); addS(t,o.dn); return t; }
+  /* sel agregat (Waran/Keperluan/Pengisian/% isi-waran/Status/HAD) */
+  function aggCells(s){ s=s||newS(); return '<td class="num">'+fi(s.a)+'</td><td class="num">'+f2(s.b)+'</td><td class="num">'+fi(s.c)+'</td><td class="num">'+pctA(s.c,s.a)+'</td><td class="num">'+stBadge(s.c-s.b)+'</td><td class="num">'+hadCell(s.a,s.c)+'</td>'; }
+  /* sel sekolah (% isi-keperluan; tiada HAD) */
+  function schCells(s){ s=s||newS(); return '<td class="num">'+fi(s.a)+'</td><td class="num">'+f2(s.b)+'</td><td class="num">'+fi(s.c)+'</td><td class="num">'+pctCell(s.c,s.b)+'</td><td class="num">'+stBadge(s.c-s.b)+'</td><td class="num mut">—</td>'; }
+  function miniHead(){ return '<colgroup><col style="width:34%"><col style="width:11%"><col style="width:13%"><col style="width:12%"><col style="width:10%"><col style="width:11%"><col style="width:9%"></colgroup>'+
+    '<thead><tr><th>Unit / Seksyen</th><th class="num">Waran</th><th class="num">Keperluan</th><th class="num">Pengisian</th><th class="num">%</th><th class="num">Status</th><th class="num">HAD</th></tr></thead>'; }
+  function tabBar(){ return '<div class="bsec">'+miniSecList().map(function(s){return '<button class="bscb'+(s[0]===fM.sec?' on':'')+'" data-sec="'+s[0]+'" type="button">'+s[1]+'</button>';}).join('')+'</div>'; }
+  function miniRowsSchool(ppd, sek, sc){ /* baris sekolah untuk satu PPD+seksyen */
+    var list=Object.keys(sek||{}).map(function(k){return sek[k];});
+    list=list.filter(function(s){ var v=(sc==='all')?schAll(s):s[sc]; return v && (v.a||v.b||v.c); });
+    list.sort(function(a,b){ return (a.nama||'').localeCompare(b.nama||''); });
+    return list.map(function(s){ var v=(sc==='all')?schAll(s):s[sc];
+      return '<tr class="sekr"><td class="snm sek"><span class="ind2"></span>'+esc(s.nama)+' <span class="kodx">'+esc(s.kod)+'</span></td>'+schCells(v)+'</tr>'; }).join('');
   }
   function mini(){
-    var list=binaSekolah();
-    var rata=(fM.ppd || fM.q);   // paparan rata bila pilih daerah tertentu / mencari
-    if(rata){
-      if(fM.ppd) list=list.filter(function(s){return s.ppd===fM.ppd;});
-      list=susun(list);
-      var cap=600, shown=list.slice(0,cap);
-      var h='<p class="hint">'+(fM.ppd?('Daerah <b>'+esc(fM.ppd)+'</b> — '):'')+fmt(list.length)+' sekolah. Klik tajuk lajur untuk <b>susun</b>; klik bahagian Dalam/Luar Norma untuk kembang.</p>'+
-        '<div style="overflow-x:auto"><table class="bt mini" style="table-layout:fixed;width:100%;min-width:1000px">'+miniHead()+'<tbody>'+
-        shown.map(function(s,i){return sekBaris(s,i);}).join('')+jumBaris(list)+'</tbody></table></div>'+
-        (list.length>cap?'<p class="nil">Dipaparkan '+cap+' sekolah pertama. Guna tapisan untuk tepat.</p>':'');
-      $('bView').innerHTML=h; wireMini(); return;
+    if(!fM.sec) fM.sec='all'; if(!fM.bukaSek) fM.bukaSek={};
+    var A=miniAgg(), sc=fM.sec, SEK=miniSchools();
+    /* carian sekolah (rata) bila taip di kotak CARI SEKOLAH */
+    if(fM.q){
+      var q=fM.q.toUpperCase(), hits=[];
+      Object.keys(SEK).forEach(function(p){ var sm=SEK[p]; Object.keys(sm).forEach(function(k){ var s=sm[k];
+        if((s.nama+' '+s.kod).toUpperCase().indexOf(q)>-1){ var v=(sc==='all')?schAll(s):s[sc]; if(v&&(v.a||v.b||v.c)) hits.push({p:p,s:s,v:v}); } }); });
+      hits.sort(function(a,b){ return (a.s.nama||'').localeCompare(b.s.nama||''); });
+      var hh='<p class="hint">Carian sekolah: <b>'+esc(fM.q)+'</b> — '+hits.length+' padanan · seksyen <b>'+secNama(sc)+'</b>.</p>'+tabBar()+
+        '<div style="overflow-x:auto"><table class="bt mini mini2" style="table-layout:fixed;width:100%;min-width:720px">'+miniHead()+'<tbody>'+
+        (hits.length?hits.map(function(h){ return '<tr class="sekr"><td class="snm sek"><span class="ind2"></span>'+esc(h.s.nama)+' <span class="kodx">'+esc(h.s.kod)+' · '+esc(h.p)+'</span></td>'+schCells(h.v)+'</tr>'; }).join(''):'<tr><td class="snm">—</td><td class="num" colspan="6"><span class="nil">Tiada sekolah sepadan.</span></td></tr>')+
+        '</tbody></table></div>';
+      $('bView').innerHTML=hh; wireMini(); return;
     }
-    /* kumpul ikut DAERAH (tertutup; klik untuk buka sekolah) */
-    var byP={}, pOrder=[];
-    list.forEach(function(s){ var p=s.ppd||'(Tiada padanan)'; if(!byP[p]){byP[p]={ppd:p,dn:{b:0,c:0},ln:{b:0,c:0},sek:[]};pOrder.push(p);} var g=byP[p]; g.dn.b+=s.dn.b;g.dn.c+=s.dn.c;g.ln.b+=s.ln.b;g.ln.c+=s.ln.c; g.sek.push(s); });
-    pOrder.sort();
-    var h='<p class="hint">Klik <b>daerah</b> untuk lihat sekolahnya. Klik tajuk lajur untuk susun sekolah dalam daerah. '+pOrder.length+' daerah · '+fmt(list.length)+' sekolah.</p>'+
-      '<div style="overflow-x:auto"><table class="bt mini" style="table-layout:fixed;width:100%;min-width:1000px">'+miniHead()+'<tbody>';
-    pOrder.forEach(function(p){ var g=byP[p], dd=g.dn.c-g.dn.b, ld=g.ln.c-g.ln.b, ob=!!fM.buka[p];
-      h+='<tr class="dgrp'+(ob?' open':'')+'" data-dp="'+esc(p)+'"><td class="snm"><span class="caret"></span>'+esc(p)+' <span class="kodx">'+g.sek.length+' sekolah</span></td>'+
-        '<td class="grp-dn">'+f2(g.dn.b)+'</td><td class="grp-dn">'+fi(g.dn.c)+'</td><td class="grp-dn">'+pctCell(g.dn.c,g.dn.b)+'</td><td class="grp-dn">'+stBadge(dd)+'</td>'+
-        '<td class="grp-ln">'+f2(g.ln.b)+'</td><td class="grp-ln">'+fi(g.ln.c)+'</td><td class="grp-ln">'+pctCell(g.ln.c,g.ln.b)+'</td><td class="grp-ln">'+stBadge(ld)+'</td></tr>';
-      if(ob){ susun(g.sek).forEach(function(s,i){ h+=sekBaris(s, p.replace(/[^A-Za-z0-9]/g,'')+'_'+i); }); }
+    var order=A.order.slice();
+    if(fM.ppd) order=order.filter(function(p){ return p===fM.ppd; });
+    if(fM.status!=='semua') order=order.filter(function(p){ var g=A.byP[p].all||newS(); var t=g.c-g.b; return fM.status==='kurang'?t<0:fM.status==='lebih'?t>0:t===0; });
+    order.sort();
+    /* Negeri (jumlah semua PPD, per seksyen) */
+    var NEG={ln:newS(),t6:newS(),dn:newS(),all:newS()};
+    A.order.forEach(function(p){ var g=A.byP[p]; ['ln','t6','dn','all'].forEach(function(kk){ addS(NEG[kk], g[kk]); }); });
+    var modNota = A.useJumlah ? '' : '<span class="tagn ln" style="margin-left:6px">subset tapisan — bukan jumlah eOperasi</span>';
+    var h='<p class="hint">Klik <b>daerah</b> untuk buka seksyen; klik <b>seksyen</b> untuk lihat sekolah. Angka ikut <b>eOperasi</b>. '+order.length+' daerah.'+modNota+'</p>'+
+      tabBar()+
+      '<div style="overflow-x:auto"><table class="bt mini mini2" style="table-layout:fixed;width:100%;min-width:720px">'+miniHead()+'<tbody>';
+    order.forEach(function(p){
+      var g=A.byP[p], shown=g[sc]||newS(), obP=!!fM.buka[p];
+      h+='<tr class="dgrp'+(obP?' open':'')+'" data-dp="'+esc(p)+'"><td class="snm"><span class="caret"></span>'+esc(p)+'</td>'+aggCells(shown)+'</tr>';
+      if(!obP) return;
+      if(sc==='all'){
+        /* kembang: baris seksyen (LN/T6/DN/Keseluruhan) */
+        var secs=(lvl==='m')?['ln','t6','dn','all']:['ln','dn','all'];
+        secs.forEach(function(k){
+          var sr=g[k]||newS(), leaf=(k==='all'), obS=!!fM.bukaSek[p+'|'+k];
+          h+='<tr class="secr'+(obS?' open':'')+'"'+(leaf?'':' data-sp="'+esc(p)+'" data-sc2="'+k+'"')+'><td class="snm sec"><span class="ind1"></span>'+(leaf?'':'<span class="caret"></span>')+secNama(k)+'</td>'+aggCells(sr)+'</tr>';
+          if(!leaf && obS){ var sk=miniRowsSchool(p,(SEK[p]||{}),k); h+= sk || '<tr class="sekr"><td class="snm sek"><span class="ind2"></span><span class="nil">Tiada butiran sekolah.</span></td><td colspan="6"></td></tr>'; }
+        });
+      } else {
+        /* kembang terus ke sekolah untuk seksyen tab */
+        var sk2=miniRowsSchool(p,(SEK[p]||{}),sc); h+= sk2 || '<tr class="sekr"><td class="snm sek"><span class="ind2"></span><span class="nil">Tiada butiran sekolah.</span></td><td colspan="6"></td></tr>';
+      }
     });
-    h+=jumBaris(list)+'</tbody></table></div>';
+    h+='<tr class="jum"><td class="snm">NEGERI PAHANG</td>'+aggCells(NEG[sc])+'</tr>';
+    h+='</tbody></table></div>';
     $('bView').innerHTML=h;
-    qa('[data-sc]',$('bView')).forEach(function(th){ th.onclick=function(){ var c=th.dataset.sc; if(fM.sortC===c)fM.sortD=-fM.sortD; else{fM.sortC=c;fM.sortD=1;} mini(); }; });
-    qa('[data-dp]',$('bView')).forEach(function(r){ r.onclick=function(){ var p=r.dataset.dp; fM.buka[p]=!fM.buka[p]; mini(); }; });
     wireMini();
+  }
+  function wireMini(){
+    qa('[data-sec]',$('bView')).forEach(function(b){ b.onclick=function(){ fM.sec=b.dataset.sec; mini(); }; });
+    qa('[data-dp]',$('bView')).forEach(function(r){ r.onclick=function(){ var p=r.dataset.dp; fM.buka[p]=!fM.buka[p]; mini(); }; });
+    qa('[data-sp]',$('bView')).forEach(function(r){ r.onclick=function(){ var key=r.dataset.sp+'|'+r.dataset.sc2; fM.bukaSek[key]=!fM.bukaSek[key]; mini(); }; });
   }
 
   /* ================= Heatmap ================= */

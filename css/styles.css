@@ -946,3 +946,22 @@ input::placeholder, textarea::placeholder { color: #707B8F; font-weight: 500; }
 .ketam3d .ketam { width: 100%; height: 100%; transform-style: preserve-3d; animation: ketam3dspin 1.7s ease-in-out infinite; filter: drop-shadow(0 10px 14px rgba(0,0,0,.5)); }
 @keyframes ketam3dspin { 0% { transform: rotateY(0) rotateZ(0); } 50% { transform: rotateY(180deg) rotateZ(6deg); } 100% { transform: rotateY(360deg) rotateZ(0); } }
 @media (prefers-reduced-motion: reduce) { .ketam3d .ketam { animation-duration: 4s; } }
+/* ===== Mini BSKG v8 — seksyen sebagai baris + tab (Mockup A) ===== */
+.bsec{ display:flex; gap:6px; flex-wrap:wrap; margin:0 0 12px; }
+.bscb{ border:1px solid var(--line); background:var(--card); color:var(--mute); padding:7px 14px; border-radius:999px; font:inherit; font-size:12.5px; font-weight:700; cursor:pointer; }
+.bscb.on{ background:var(--pri); color:#fff; border-color:var(--pri); }
+.bt.mini2 td.num, .bt.mini2 th.num{ text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.bt.mini2 .snm{ text-align:left; }
+.bt.mini2 tr.secr{ cursor:pointer; }
+.bt.mini2 tr.secr>td{ background:#161b26; font-weight:600; }
+.bt.mini2 tr.secr:hover>td{ background:#1d2433; }
+.bt.mini2 tr.secr .snm{ color:#AEB6C7; }
+.bt.mini2 tr.sekr>td{ background:#12151c; }
+.bt.mini2 tr.sekr .snm{ color:#C3CAD9; font-weight:400; }
+.bt.mini2 .ind1{ display:inline-block; width:16px; }
+.bt.mini2 .ind2{ display:inline-block; width:30px; }
+.bt.mini2 td.snm .caret{ display:inline-block; width:0; height:0; border-left:5px solid currentColor; border-top:4px solid transparent; border-bottom:4px solid transparent; margin-right:6px; transition:transform .15s; vertical-align:middle; opacity:.7; }
+.bt.mini2 tr.secr.open .caret{ transform:rotate(90deg); }
+.had{ display:inline-block; font-weight:700; font-variant-numeric:tabular-nums; }
+.had.pos{ color:#6FD98A; } .had.neg{ color:#F0857B; } .had.zero{ color:#8A93A6; }
+.bt.mini2 .mut{ color:#5b6478; }

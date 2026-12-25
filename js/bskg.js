@@ -292,7 +292,7 @@ var BSKG = (function () {
       }
     });
     h+='<tr class="jum"><td class="snm">NEGERI PAHANG</td>'+aggCells(NEG[sc],noW)+'</tr>';
-    h+='</tbody></table></div>';
+    h+='</tbody></table></div><p class="note2" style="margin-top:8px">Nota: angka diambil terus dari CSV eOperasi. Jumlah peringkat <b>Negeri</b> mungkin berbeza sedikit daripada paparan eOperasi — untuk kepastian, sila rujuk eOperasi.</p>';
     $('bView').innerHTML=h;
     wireMini();
   }

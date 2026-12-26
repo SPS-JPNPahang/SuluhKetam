@@ -26,6 +26,9 @@ var TET = (function () {
       '<p style="font-size:12px;color:var(--mute);margin-bottom:6px">Tick opsyen yang layak jadi TOKEN (aset runding). Asing rendah &amp; menengah. Jika tiada ditick, semua opsyen dibenarkan.</p>'+
       '<div id="tokBox" class="sub">Memuat opsyen…</div>'+
       '<div class="acts" style="margin-top:8px"><button class="btn pri" id="tokSave" type="button">Simpan subjek token</button></div></section>';
+    if (admin) h += '<section class="tcard" style="margin-top:14px"><h3><svg class="ico"><use href="#i-user"/></svg>Pengurusan Pengguna</h3>'+
+      '<p style="font-size:12px;color:var(--mute);margin-bottom:6px">Luluskan pendaftaran, tetapkan level, nyahaktif, atau buka kunci akaun.</p>'+
+      '<div id="pgBox" class="sub">Memuat senarai pengguna…</div></section>';
     if (admin) h += '<section class="tcard" style="margin-top:14px"><h3><svg class="ico"><use href="#i-up"/></svg>Muat naik data</h3>'+
       '<p style="font-size:13px;color:var(--mute)">Pilih fail — sistem kenal jenis automatik (guru/pasangan/sejarah .txt, BSKG .csv, eGTukar .xls).</p>'+
       '<label class="btn pri" for="file"><svg class="ico"><use href="#i-up"/></svg>Pilih fail</label></section>';
@@ -44,6 +47,49 @@ var TET = (function () {
           return '<div style="margin-bottom:10px"><div style="font-weight:700;font-size:12px;margin:6px 0 4px">'+label+'</div>'+ops.map(function(o){ return '<label class="egchk" style="margin-bottom:4px"><input type="checkbox" data-kt="'+kt+'" value="'+esc(o)+'"'+(sv.indexOf(o)>-1?' checked':'')+'> '+esc(o)+'</label>'; }).join('')+'</div>'; }
         tb.innerHTML = grp('r','Rendah')+grp('m','Menengah');
       } });
+    if (admin) muatPengguna_();
   }
+
+  /* ----- Pengurusan Pengguna (admin) ----- */
+  function muatPengguna_() {
+    var box = $('pgBox'); if (!box) return;
+    apiCall('pengguna', { op:'senarai' }).then(function (r) {
+      if (!r || !r.ok) { box.textContent = 'Gagal muat senarai pengguna.'; return; }
+      var sen = r.senarai || [];
+      var pend  = sen.filter(function(u){ return u.status==='pending'; });
+      var aktif = sen.filter(function(u){ return u.status==='aktif'; });
+      var lain  = sen.filter(function(u){ return u.status==='ditolak'||u.status==='nyahaktif'; });
+      function selLvl(u){ return '<select class="pgsel" data-emel="'+esc(u.emel)+'"><option value="cohost"'+(u.peranan==='cohost'?' selected':'')+'>Cohost (lihat)</option><option value="admin"'+(u.peranan==='admin'?' selected':'')+'>Admin</option></select>'; }
+      function info(u, extra){ return '<div class="pginfo"><b>'+esc(u.nama||'(tiada nama)')+'</b><span>'+esc(u.emel)+(extra?(' · '+extra):'')+'</span></div>'; }
+      var h = '';
+      h += '<div class="pggrp"><div class="pght">⏳ Menunggu Kelulusan ('+pend.length+')</div>';
+      h += pend.length ? pend.map(function(u){ return '<div class="pgrow">'+info(u)+'<div class="pgctl">'+selLvl(u)+'<button class="btn pri sm" data-op="lulus" data-emel="'+esc(u.emel)+'">Luluskan</button><button class="btn del sm" data-op="tolak" data-emel="'+esc(u.emel)+'">Tolak</button></div></div>'; }).join('') : '<p class="nil" style="padding:4px 0">Tiada pendaftaran baru.</p>';
+      h += '</div>';
+      h += '<div class="pggrp"><div class="pght">✓ Pengguna Aktif ('+aktif.length+')</div>';
+      h += aktif.length ? aktif.map(function(u){ var me=(USER&&u.emel===USER.emel);
+        return '<div class="pgrow">'+info(u, u.dikunci?'🔒 dikunci':'')+'<div class="pgctl">'+
+          (me ? '<span class="stb l">Anda ('+esc(u.peranan)+')</span>'
+              : selLvl(u)+'<button class="btn ghost sm" data-op="peranan" data-emel="'+esc(u.emel)+'">Simpan level</button><button class="btn ghost sm" data-op="nyahaktif" data-emel="'+esc(u.emel)+'">Nyahaktif</button>')+
+          (u.dikunci ? '<button class="btn pri sm" data-op="bukakunci" data-emel="'+esc(u.emel)+'">Buka kunci</button>' : '')+
+          '</div></div>'; }).join('') : '<p class="nil" style="padding:4px 0">Tiada.</p>';
+      h += '</div>';
+      if (lain.length) { h += '<div class="pggrp"><div class="pght">Ditolak / Nyahaktif ('+lain.length+')</div>'+
+        lain.map(function(u){ return '<div class="pgrow">'+info(u, u.status)+'<div class="pgctl"><button class="btn ghost sm" data-op="aktif" data-emel="'+esc(u.emel)+'">Aktifkan</button></div></div>'; }).join('')+'</div>'; }
+      box.innerHTML = h;
+      var btns = box.querySelectorAll('button[data-op]');
+      for (var i=0;i<btns.length;i++) btns[i].onclick = function(){ pgTindak_(this); };
+    }, function(){ box.textContent = 'Ralat rangkaian.'; });
+  }
+
+  function pgTindak_(btn) {
+    var op = btn.getAttribute('data-op'), emel = btn.getAttribute('data-emel');
+    var p = { op:op, emel:emel };
+    if (op==='lulus' || op==='peranan') { var sel = document.querySelector('.pgsel[data-emel="'+emel+'"]'); p.peranan = sel ? sel.value : 'cohost'; }
+    if (op==='tolak' && !confirm('Tolak pendaftaran '+emel+'?')) return;
+    if (op==='nyahaktif' && !confirm('Nyahaktif akaun '+emel+'?')) return;
+    btn.disabled = true; btn.textContent = '…';
+    apiCall('pengguna', p).then(function(r){ if(r&&!r.ok&&r.msg) alert(r.msg); muatPengguna_(); }, function(){ muatPengguna_(); });
+  }
+
   return { render:render };
 })();

@@ -52,13 +52,22 @@
     <h2>PENGURUSAN GURU PAHANG</h2>
     <small>SEKTOR PENGURUSAN SEKOLAH &middot; JPN PAHANG</small>
     <span class="sulit">SULIT</span>
-    <p>Log masuk dengan akaun DELIMa (emel &amp; kata laluan).</p>
+    <p id="lIntro">Log masuk dengan akaun DELIMa (emel &amp; kata laluan).</p>
     <form id="lForm" autocomplete="off">
       <input id="lEmel" type="email" aria-label="Emel" placeholder="nama@moe.gov.my" autocomplete="username" autocapitalize="off" spellcheck="false">
       <input id="lKod" type="password" aria-label="Kata laluan" placeholder="Kata laluan" autocomplete="current-password">
       <button class="btn pri" id="lBtn" type="submit">Masuk</button>
     </form>
     <p class="lmsg" id="lMsg" role="alert"></p>
+    <button class="reset" id="toReg" type="button">Belum ada akaun? Daftar &rarr;</button>
+    <form id="rForm" autocomplete="off" hidden>
+      <input id="rNama" type="text" aria-label="Nama penuh" placeholder="Nama penuh" style="text-align:left;letter-spacing:normal">
+      <input id="rEmel" type="email" aria-label="Emel rasmi" placeholder="Emel rasmi MOE/DELIMa sahaja" autocomplete="off" autocapitalize="off" spellcheck="false" style="text-align:left;letter-spacing:normal">
+      <input id="rKod" type="password" aria-label="Kata laluan" placeholder="Kata Laluan (min 6 aksara)" style="text-align:left;letter-spacing:normal">
+      <button class="btn pri" id="rBtn" type="submit">Daftar</button>
+    </form>
+    <p class="lmsg" id="rMsg" role="alert" hidden></p>
+    <button class="reset" id="toLogin" type="button" hidden>&larr; Sudah ada akaun? Log masuk</button>
   </div>
   <footer class="hm">
     <div class="l1">Dibangunkan oleh Shamil &amp; Suzaimi<sup>TM</sup></div>

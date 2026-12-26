@@ -233,3 +233,27 @@ $('lForm').onsubmit = function (e) {
 };
 if ($('lEmel')) $('lEmel').focus();
 
+/* --- Daftar akaun baru (pendaftaran sendiri) --- */
+(function(){
+  function papar(reg){
+    ['lIntro','lForm','lMsg','toReg'].forEach(function(id){ var e=$(id); if(e) e.hidden=reg; });
+    ['rForm','toLogin'].forEach(function(id){ var e=$(id); if(e) e.hidden=!reg; });
+    var rm=$('rMsg'); if(rm){ rm.hidden=true; rm.textContent=''; }
+  }
+  var tr=$('toReg'); if(tr) tr.onclick=function(){ papar(true); var e=$('rNama'); if(e) e.focus(); };
+  var tl=$('toLogin'); if(tl) tl.onclick=function(){ papar(false); var e=$('lEmel'); if(e) e.focus(); };
+  var rf=$('rForm'); if(rf) rf.onsubmit=function(ev){
+    ev.preventDefault();
+    var nama=($('rNama').value||'').trim(), emel=($('rEmel').value||'').trim(), kl=$('rKod').value;
+    var rm=$('rMsg'); rm.hidden=false;
+    if(!nama||!emel||!kl){ rm.style.color=''; rm.textContent='Lengkapkan semua ruang.'; return; }
+    var rb=$('rBtn'); rb.disabled=true; rm.style.color='var(--mute)'; rm.textContent='Menghantar…';
+    apiCall('daftar',{ nama:nama, emel:emel, katalaluan:kl }).then(function(r){
+      rb.disabled=false;
+      if(!r.ok){ rm.style.color=''; rm.textContent=r.msg||'Gagal daftar.'; return; }
+      rm.style.color='var(--ln-t)'; rm.textContent=r.msg||'Pendaftaran diterima. Tunggu kelulusan admin.';
+      $('rForm').reset();
+    }, function(err){ rb.disabled=false; rm.style.color=''; rm.textContent='Ralat: '+(err&&err.message||err); });
+  };
+})();
+

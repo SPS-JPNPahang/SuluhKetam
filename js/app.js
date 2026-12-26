@@ -191,13 +191,10 @@ function kemaskini() {
   var b = $('hdUpd'); if (b) { b.classList.add('loading'); b.disabled = true; }
   mulaMuat();
   function siap(){ habisMuat(); if (b) { b.classList.remove('loading'); b.disabled = false; } }
-  idbPadam()
-    .then(function () { return apiCall('meta', {}); })
+  apiCall('meta', {})
     .then(function (m) { if (m && m.ok) META = m; return muatSemua(); })
     .then(siap, siap);
 }
-
-/* ===== mulaSesi (webapp) — digantikan di bawah; ambil hanya rujukan ===== */
 
 /* ---- login + boot (webapp): minta log masuk setiap kali (tiada auto-masuk) ---- */
 function mulaSesi() {

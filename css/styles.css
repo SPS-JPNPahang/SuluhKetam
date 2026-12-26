@@ -972,4 +972,22 @@ html[data-theme="light"] .logo{ box-shadow:0 4px 0 #9E2B23; }
 /* ===== Butang toggle tema (appbar) ===== */
 .hdtema{ display:inline-flex; align-items:center; justify-content:center; width:38px; height:38px; margin-right:8px; border-radius:10px; background:var(--soft); border:1px solid var(--line); color:var(--mute); cursor:pointer; flex:none; transition:color .15s,border-color .15s; }
 .hdtema:hover{ color:var(--pri-dd); border-color:var(--pri); }
-.hdtema .ico{ width:20px; height:20px; }
+.hdtema .ico{ width:20px; height:20px; }/* ===== Mini BSKG: jajaran inden, caret kuning, hover, detail sekolah, sort ===== */
+.bt.mini2 tr.dgrp .snm{ padding-left:20px; }
+.bt.mini2 tr.secr .snm{ padding-left:38px; }
+.bt.mini2 tr.sekr .snm{ padding-left:56px; }
+.bt.mini .caret{ color:#F2B713; opacity:1; }
+.bt .sar{ color:#F2B713; margin-left:4px; font-size:9px; }
+.bt.mini2 thead th.sortable{ cursor:pointer; user-select:none; }
+.bt.mini2 thead th.sortable:hover{ background:var(--rowh); color:var(--pri-dd); }
+.bt.mini2 tr.sekr{ cursor:pointer; }
+.bt.mini2 tr.sekr:hover>td{ background:var(--rowh); }
+.bt.mini2 tr.sekr.open .caret{ transform:rotate(90deg); }
+.bt.mini2 tr.skdet>td{ background:var(--sekbg); padding:0; }
+.skdwrap{ padding:6px 10px 10px 56px; }
+.skdhd{ font-size:11px; font-weight:800; letter-spacing:.03em; color:var(--pri-dd); margin:2px 0 5px; }
+.bt.sub{ width:100%; max-width:560px; border-collapse:collapse; font-size:12px; }
+.bt.sub th{ background:var(--soft); color:var(--mute); font-size:10px; font-weight:800; padding:4px 8px; text-align:right; border:1px solid var(--line); }
+.bt.sub th:first-child{ text-align:left; }
+.bt.sub td{ padding:4px 8px; border:1px solid var(--line); text-align:right; }
+.bt.sub td.snm{ text-align:left; }

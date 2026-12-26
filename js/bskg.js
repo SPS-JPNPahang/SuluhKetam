@@ -223,12 +223,19 @@ var BSKG = (function () {
       var p=sekPpd(x), k=x.id_sekolah||sekName(x);
       var sx=(String(x.seksyen||'').toUpperCase()==='LN')?'ln':(isT6(x.jawatan_opsyen)?'t6':'dn');
       if(!byP[p]) byP[p]={};
-      if(!byP[p][k]) byP[p][k]={kod:x.id_sekolah||'', nama:sekName(x), ln:newS(), t6:newS(), dn:newS()};
+      if(!byP[p][k]) byP[p][k]={kod:x.id_sekolah||'', nama:sekName(x), ln:newS(), t6:newS(), dn:newS(), det:[]};
       addS(byP[p][k][sx], {a:f(x.A_penyata_sijil), b:f(x.B_keperluan), c:f(x.C_jum)});
+      byP[p][k].det.push({op:x.jawatan_opsyen||'', sx:sx, b:f(x.B_keperluan), c:f(x.C_jum)});
     });
     return byP;
   }
   function schAll(o){ var t=newS(); addS(t,o.ln); addS(t,o.t6); addS(t,o.dn); return t; }
+  function schDet(s,sc){ var d=s.det||[]; if(sc!=='all') d=d.filter(function(x){return x.sx===sc;}); return d.filter(function(x){return x.b||x.c;}); }
+  function detTab(arr){ if(!arr.length) return '<p class="nil" style="margin:4px 0">Tiada butiran opsyen.</p>';
+    arr=arr.slice().sort(function(a,b){ return opNm(a.op).localeCompare(opNm(b.op)); });
+    return '<table class="bt sub"><thead><tr><th>Opsyen</th><th class="num">Keperluan</th><th class="num">Pengisian</th><th class="num">%</th><th class="num">Status</th></tr></thead><tbody>'+
+      arr.map(function(d){ return '<tr><td class="snm">'+esc(opNm(d.op))+'</td><td class="num">'+f2(d.b)+'</td><td class="num">'+fi(d.c)+'</td><td class="num">'+pctCell(d.c,d.b)+'</td><td class="num">'+stBadge(d.c-d.b)+'</td></tr>'; }).join('')+
+      '</tbody></table>'; }
   /* sel agregat (Waran/Keperluan/Pengisian/%/Status/HAD). noW=subset opsyen: eOperasi tiada Waran per-opsyen -> '—', % guna isi/keperluan */
   function aggCells(s, noW){ s=s||newS();
     return (noW?'<td class="num mut">—</td>':'<td class="num">'+fi(s.a)+'</td>')+
@@ -238,18 +245,23 @@ var BSKG = (function () {
       (noW?'<td class="num mut">—</td>':'<td class="num">'+hadCell(s.a,s.c)+'</td>'); }
   /* sel sekolah (% isi-keperluan; tiada HAD) */
   function schCells(s){ s=s||newS(); return '<td class="num">'+fi(s.a)+'</td><td class="num">'+f2(s.b)+'</td><td class="num">'+fi(s.c)+'</td><td class="num">'+pctCell(s.c,s.b)+'</td><td class="num">'+stBadge(s.c-s.b)+'</td><td class="num mut">—</td>'; }
-  function miniHead(){ return '<colgroup><col style="width:34%"><col style="width:11%"><col style="width:13%"><col style="width:12%"><col style="width:10%"><col style="width:11%"><col style="width:9%"></colgroup>'+
-    '<thead><tr><th>Unit / Seksyen</th><th class="num">Waran</th><th class="num">Keperluan</th><th class="num">Pengisian</th><th class="num">%</th><th class="num">Status</th><th class="num">HAD</th></tr></thead>'; }
+  function miniHead(){ function ar(c){ return fM.sortC===c?'<span class="sar">'+(fM.sortD>0?'\u25B2':'\u25BC')+'</span>':''; }
+    var SUB='<span style="display:block;font-weight:400;font-size:9px;opacity:.7">';
+    return '<colgroup><col style="width:34%"><col style="width:11%"><col style="width:13%"><col style="width:12%"><col style="width:10%"><col style="width:11%"><col style="width:9%"></colgroup>'+
+    '<thead><tr><th class="sortable" data-sortc="nm">Unit / Seksyen'+ar('nm')+'</th><th class="num sortable" data-sortc="a">Waran'+ar('a')+'</th><th class="num sortable" data-sortc="b">Keperluan'+ar('b')+'</th><th class="num sortable" data-sortc="c">Pengisian'+ar('c')+'</th><th class="num sortable" data-sortc="pct">% '+SUB+'(Isi / Waran)</span>'+ar('pct')+'</th><th class="num sortable" data-sortc="st">Status '+SUB+'(Perlu - Isi)</span>'+ar('st')+'</th><th class="num sortable" data-sortc="had">HAD '+SUB+'(Waran - Isi)</span>'+ar('had')+'</th></tr></thead>'; }
   function tabBar(){ return '<div class="bsec">'+miniSecList().map(function(s){return '<button class="bscb'+(s[0]===fM.sec?' on':'')+'" data-sec="'+s[0]+'" type="button">'+s[1]+'</button>';}).join('')+'</div>'; }
   function miniRowsSchool(ppd, sek, sc){ /* baris sekolah untuk satu PPD+seksyen */
     var list=Object.keys(sek||{}).map(function(k){return sek[k];});
     list=list.filter(function(s){ var v=(sc==='all')?schAll(s):s[sc]; return v && (v.a||v.b||v.c); });
     list.sort(function(a,b){ return (a.nama||'').localeCompare(b.nama||''); });
     return list.map(function(s){ var v=(sc==='all')?schAll(s):s[sc];
-      return '<tr class="sekr"><td class="snm sek"><span class="ind2"></span>'+esc(s.nama)+' <span class="kodx">'+esc(s.kod)+'</span></td>'+schCells(v)+'</tr>'; }).join('');
+      var id=ppd+'|'+(s.kod||s.nama)+'|'+sc, ob=!!fM.bukaSekD[id];
+      var row='<tr class="sekr'+(ob?' open':'')+'" data-skd="'+esc(id)+'"><td class="snm sek"><span class="caret"></span>'+esc(s.nama)+'</td>'+schCells(v)+'</tr>';
+      if(ob){ row+='<tr class="skdet"><td colspan="7"><div class="skdwrap"><div class="skdhd">'+esc(s.nama)+' \u2014 subjek</div>'+detTab(schDet(s,sc))+'</div></td></tr>'; }
+      return row; }).join('');
   }
   function mini(){
-    if(!fM.sec) fM.sec='all'; if(!fM.bukaSek) fM.bukaSek={};
+    if(!fM.sec) fM.sec='all'; if(!fM.bukaSek) fM.bukaSek={}; if(!fM.bukaSekD) fM.bukaSekD={};
     var A=miniAgg(), sc=fM.sec, SEK=miniSchools(), noW=!A.useJumlah;
     /* carian sekolah (rata) bila taip di kotak CARI SEKOLAH */
     if(fM.q){
@@ -266,7 +278,11 @@ var BSKG = (function () {
     var order=A.order.slice();
     if(fM.ppd) order=order.filter(function(p){ return p===fM.ppd; });
     if(fM.status!=='semua') order=order.filter(function(p){ var g=A.byP[p].all||newS(); var t=g.c-g.b; return fM.status==='kurang'?t<0:fM.status==='lebih'?t>0:t===0; });
-    order.sort();
+    if(fM.sortC){ order.sort(function(p1,p2){ if(fM.sortC==='nm') return p1.localeCompare(p2)*fM.sortD;
+        var g1=A.byP[p1][sc]||newS(), g2=A.byP[p2][sc]||newS();
+        function mv(g){ switch(fM.sortC){ case 'a':return g.a; case 'b':return g.b; case 'c':return g.c; case 'pct':return g.a>0?g.c/g.a:0; case 'st':return g.c-g.b; case 'had':return g.a-g.c; } return 0; }
+        return (mv(g1)-mv(g2))*fM.sortD; });
+    } else order.sort();
     /* Negeri (jumlah semua PPD, per seksyen) */
     var NEG={ln:newS(),t6:newS(),dn:newS(),all:newS()};
     A.order.forEach(function(p){ var g=A.byP[p]; ['ln','t6','dn','all'].forEach(function(kk){ addS(NEG[kk], g[kk]); }); });
@@ -283,7 +299,7 @@ var BSKG = (function () {
         var secs=(lvl==='m')?['ln','t6','dn','all']:['ln','dn','all'];
         secs.forEach(function(k){
           var sr=g[k]||newS(), leaf=(k==='all'), obS=!!fM.bukaSek[p+'|'+k];
-          h+='<tr class="secr'+(obS?' open':'')+'"'+(leaf?'':' data-sp="'+esc(p)+'" data-sc2="'+k+'"')+'><td class="snm sec"><span class="ind1"></span>'+(leaf?'':'<span class="caret"></span>')+secNama(k)+'</td>'+aggCells(sr,noW)+'</tr>';
+          h+='<tr class="secr'+(obS?' open':'')+'"'+(leaf?'':' data-sp="'+esc(p)+'" data-sc2="'+k+'"')+'><td class="snm sec">'+(leaf?'':'<span class="caret"></span>')+secNama(k)+'</td>'+aggCells(sr,noW)+'</tr>';
           if(!leaf && obS){ var sk=miniRowsSchool(p,(SEK[p]||{}),k); h+= sk || '<tr class="sekr"><td class="snm sek"><span class="ind2"></span><span class="nil">Tiada butiran sekolah.</span></td><td colspan="6"></td></tr>'; }
         });
       } else {
@@ -300,6 +316,8 @@ var BSKG = (function () {
     qa('[data-sec]',$('bView')).forEach(function(b){ b.onclick=function(){ fM.sec=b.dataset.sec; mini(); }; });
     qa('[data-dp]',$('bView')).forEach(function(r){ r.onclick=function(){ var p=r.dataset.dp; fM.buka[p]=!fM.buka[p]; mini(); }; });
     qa('[data-sp]',$('bView')).forEach(function(r){ r.onclick=function(){ var key=r.dataset.sp+'|'+r.dataset.sc2; fM.bukaSek[key]=!fM.bukaSek[key]; mini(); }; });
+    qa('[data-skd]',$('bView')).forEach(function(r){ r.onclick=function(){ var id=r.dataset.skd; fM.bukaSekD[id]=!fM.bukaSekD[id]; mini(); }; });
+    qa('[data-sortc]',$('bView')).forEach(function(th){ th.onclick=function(){ var c=th.dataset.sortc; if(fM.sortC===c){ fM.sortD=-fM.sortD; } else { fM.sortC=c; fM.sortD=1; } mini(); }; });
   }
 
   /* ================= Heatmap ================= */

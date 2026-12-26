@@ -712,13 +712,13 @@ body.penuh .side{ display:none; }
 .bt.mini tr.hide{ display:none !important; }
 
 /* ===== Pemilih opsyen (CalGuru & Heatmap) ===== */
-.picklist{ max-height:300px; overflow-y:auto; border:1px solid var(--line,#2a3340); border-radius:8px; padding:4px; margin-top:6px; background:var(--bg2,#131a24); }
+.picklist{ max-height:300px; overflow-y:auto; overflow-x:hidden; border:1px solid var(--line,#2a3340); border-radius:8px; padding:4px; margin-top:6px; background:var(--bg2,#131a24); }
 .pkgrp{ margin-bottom:4px; }
 .pkall{ display:flex; align-items:center; gap:6px; padding:5px 6px; background:var(--soft,#1a2230); border-radius:6px; font-size:13px; cursor:pointer; position:sticky; top:0; }
 .pkall small{ color:var(--mute,#8b97a7); margin-left:auto; }
-.pkitem{ display:flex; align-items:center; gap:7px; padding:4px 6px 4px 20px; font-size:12.5px; cursor:pointer; border-radius:5px; }
+.pkitem{ display:flex; align-items:flex-start; gap:7px; padding:6px 6px 6px 16px; font-size:12.5px; cursor:pointer; border-radius:5px; }
 .pkitem:hover{ background:var(--soft,#1a2230); }
-.pkitem span{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.pkitem span{ white-space:normal; word-break:break-word; line-height:1.3; }
 .pkbtn{ display:flex; gap:6px; margin-top:6px; }
 .pkbtn .btn{ flex:1; }
 .pkcnt{ font-size:11px; color:var(--pri,#6ea8fe); font-weight:600; margin-left:6px; }
@@ -969,10 +969,19 @@ input::placeholder, textarea::placeholder { color: var(--ph2); font-weight: 500;
 /* ===== Pembetulan khusus tema terang ===== */
 html[data-theme="light"] .btn.gold{ background:#F2B713; color:#231B00; box-shadow:0 4px 0 #B8880A; }
 html[data-theme="light"] .logo{ box-shadow:0 4px 0 #9E2B23; }
-/* ===== Butang toggle tema (appbar) ===== */
-.hdtema{ display:inline-flex; align-items:center; justify-content:center; width:38px; height:38px; margin-right:8px; border-radius:10px; background:var(--soft); border:1px solid var(--line); color:var(--mute); cursor:pointer; flex:none; transition:color .15s,border-color .15s; }
-.hdtema:hover{ color:var(--pri-dd); border-color:var(--pri); }
-.hdtema .ico{ width:20px; height:20px; }/* ===== Mini BSKG: jajaran inden, caret kuning, hover, detail sekolah, sort ===== */
+/* ===== Bar atas: 3 butang sebaris (Kemaskini / Ketam tema / Log keluar) ===== */
+.hdright{ position:absolute; top:12px; right:20px; display:flex; align-items:center; gap:8px; }
+.hdbtn{ display:inline-flex; align-items:center; gap:6px; height:38px; padding:0 14px; border-radius:999px; background:var(--soft); border:1px solid var(--line); color:var(--mute); font:inherit; font-weight:700; font-size:13px; cursor:pointer; flex:none; transition:color .15s,border-color .15s,background .15s; }
+.hdbtn .ico{ width:18px; height:18px; }
+.hdright .hdlo{ position:static; top:auto; right:auto; }
+.hdupd:hover{ background:var(--pri-l); color:var(--pri-dd); border-color:var(--pri); }
+.hdtema{ width:40px; justify-content:center; padding:0; }
+.hdtema .ketam{ width:22px; height:22px; color:#F2B713; }
+.hdtema:hover{ color:#F2B713; border-color:#F2B713; }
+.hdupd.loading{ position:relative; color:var(--pri-dd); }
+.hdupd.loading::before{ content:''; position:absolute; inset:-2px; border-radius:inherit; padding:2px; background:conic-gradient(from 90deg, transparent 60%, var(--pri)); -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite:xor; mask-composite:exclude; animation:hdspin .8s linear infinite; }
+@keyframes hdspin{ to{ transform:rotate(360deg); } }
+@media (max-width:640px){ .hdright{ position:static; justify-content:flex-end; margin-top:-4px; } }/* ===== Mini BSKG: jajaran inden, caret kuning, hover, detail sekolah, sort ===== */
 .bt.mini2 tr.dgrp .snm{ padding-left:20px; }
 .bt.mini2 tr.secr .snm{ padding-left:38px; }
 .bt.mini2 tr.sekr .snm{ padding-left:56px; }

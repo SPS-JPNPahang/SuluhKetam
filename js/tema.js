@@ -4,8 +4,6 @@
   function kini(){ return document.documentElement.getAttribute('data-theme')==='light'?'light':'dark'; }
   function papar(t){
     var btn=document.getElementById('hdTema'); if(!btn) return;
-    var use=btn.querySelector('use');
-    if(use) use.setAttribute('href', t==='dark' ? '#i-sun' : '#i-moon');
     btn.title = t==='dark' ? 'Tukar ke tema cerah' : 'Tukar ke tema gelap';
   }
   function set(t){

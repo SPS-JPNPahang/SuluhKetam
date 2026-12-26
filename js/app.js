@@ -187,6 +187,14 @@ function parseCSV(teks) {
 
 
 function logout() { try { localStorage.removeItem('pgp_token'); localStorage.removeItem('pgp_user'); if (window.EGT && EGT.reset) EGT.reset(); } catch(e){} location.reload(); }
+function kemaskini() {
+  var b = $('hdUpd'); if (b) { b.classList.add('loading'); b.disabled = true; }
+  function siap(){ if (b) { b.classList.remove('loading'); b.disabled = false; } }
+  idbPadam()
+    .then(function () { return apiCall('meta', {}); })
+    .then(function (m) { if (m && m.ok) META = m; return muatSemua(); })
+    .then(siap, siap);
+}
 
 /* ===== mulaSesi (webapp) — digantikan di bawah; ambil hanya rujukan ===== */
 
@@ -194,6 +202,7 @@ function logout() { try { localStorage.removeItem('pgp_token'); localStorage.rem
 function mulaSesi() {
   roleGate();
   var hl = $('hdLogout'); if (hl) hl.onclick = logout;
+  var hu = $('hdUpd'); if (hu) hu.onclick = kemaskini;
   document.body.classList.remove('locked');
   if ($('lBtn')) $('lBtn').disabled = false;
   mulaMuat();

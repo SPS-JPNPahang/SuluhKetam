@@ -978,8 +978,8 @@ html[data-theme="light"] .logo{ box-shadow:0 4px 0 #9E2B23; }
 .hdtema{ width:40px; justify-content:center; padding:0; }
 .hdtema .ketam{ width:22px; height:22px; color:#F2B713; }
 .hdtema:hover{ color:#F2B713; border-color:#F2B713; }
-.hdupd.loading{ position:relative; color:var(--pri-dd); }
-.hdupd.loading::before{ content:''; position:absolute; inset:-2px; border-radius:inherit; padding:2px; background:conic-gradient(from 90deg, transparent 60%, var(--pri)); -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite:xor; mask-composite:exclude; animation:hdspin .8s linear infinite; }
+.hdupd.loading{ color:var(--pri-dd); }
+.hdupd.loading .ico{ animation:hdspin .8s linear infinite; }
 @keyframes hdspin{ to{ transform:rotate(360deg); } }
 @media (max-width:640px){ .hdright{ position:static; justify-content:flex-end; margin-top:-4px; } }/* ===== Mini BSKG: jajaran inden, caret kuning, hover, detail sekolah, sort ===== */
 .bt.mini2 tr.dgrp .snm{ padding-left:20px; }
@@ -1000,3 +1000,8 @@ html[data-theme="light"] .logo{ box-shadow:0 4px 0 #9E2B23; }
 .bt.sub th:first-child{ text-align:left; }
 .bt.sub td{ padding:4px 8px; border:1px solid var(--line); text-align:right; }
 .bt.sub td.snm{ text-align:left; }
+/* ===== Jajaran label opsyen (checkbox + teks melilit selari) ===== */
+.opb label{ display:flex; align-items:flex-start; gap:8px; }
+.fld .opb label{ align-items:flex-start; }
+.opb label>input{ flex:none; margin-top:2px; }
+.opb label>small{ margin-left:auto; }

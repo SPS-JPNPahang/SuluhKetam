@@ -189,7 +189,8 @@ function parseCSV(teks) {
 function logout() { try { localStorage.removeItem('pgp_token'); localStorage.removeItem('pgp_user'); if (window.EGT && EGT.reset) EGT.reset(); } catch(e){} location.reload(); }
 function kemaskini() {
   var b = $('hdUpd'); if (b) { b.classList.add('loading'); b.disabled = true; }
-  function siap(){ if (b) { b.classList.remove('loading'); b.disabled = false; } }
+  mulaMuat();
+  function siap(){ habisMuat(); if (b) { b.classList.remove('loading'); b.disabled = false; } }
   idbPadam()
     .then(function () { return apiCall('meta', {}); })
     .then(function (m) { if (m && m.ok) META = m; return muatSemua(); })

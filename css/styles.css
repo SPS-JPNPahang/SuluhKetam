@@ -1000,9 +1000,10 @@ html[data-theme="light"] .logo{ box-shadow:0 4px 0 #9E2B23; }
 .bt.sub th:first-child{ text-align:left; }
 .bt.sub td{ padding:4px 8px; border:1px solid var(--line); text-align:right; }
 .bt.sub td.snm{ text-align:left; }
-/* ===== Jajaran label opsyen — checkbox atas, teks melilit selari ===== */
+/* ===== Jajaran label opsyen — kalah .fld label{display:block}, paksa flex ===== */
 .opb label, .fld .opb label{ display:flex; align-items:flex-start; gap:8px; }
 .opb label > input{ flex:none; margin-top:2px; }
 .opb label > small{ margin-left:auto; flex:none; }
-.picklist .pkitem{ align-items:flex-start; }
+.picklist .pkitem{ display:flex; align-items:flex-start; gap:7px; }
 .picklist .pkitem > input{ flex:none; margin-top:2px; }
+.picklist .pkitem > span{ flex:1; min-width:0; }

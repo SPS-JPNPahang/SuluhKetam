@@ -189,11 +189,20 @@ function parseCSV(teks) {
 function logout() { try { localStorage.removeItem('pgp_token'); localStorage.removeItem('pgp_user'); if (window.EGT && EGT.reset) EGT.reset(); } catch(e){} location.reload(); }
 function kemaskini() {
   var b = $('hdUpd'); if (b) { b.classList.add('loading'); b.disabled = true; }
-  mulaMuat();
-  function siap(){ habisMuat(); if (b) { b.classList.remove('loading'); b.disabled = false; } }
-  apiCall('meta', {})
-    .then(function (m) { if (m && m.ok) META = m; return muatSemua(); })
-    .then(siap, siap);
+  function siap(){ if (b) { b.classList.remove('loading'); b.disabled = false; } }
+  apiCall('meta', {}).then(function (m) {
+    if (!m || !m.ok) { siap(); return; }
+    var oldR = (META && META.rujukan) || {}, newR = m.rujukan || {};
+    var berubah = Object.keys(newR).some(function (k) { return !oldR[k] || oldR[k].versi !== newR[k].versi; });
+    META = m;
+    if (berubah) {
+      mulaMuat();
+      muatSemua().then(function(){ habisMuat(); siap(); }, function(){ habisMuat(); siap(); });
+    } else {
+      if (TAB === 'B') BSKG.render(); else if (TAB === 'E') EGT.render(); else if (TAB === 'Tet') TET.render(); else { segar(); if (TAB === 'T') TR.render(); }
+      siap();
+    }
+  }, siap);
 }
 
 /* ---- login + boot (webapp): minta log masuk setiap kali (tiada auto-masuk) ---- */

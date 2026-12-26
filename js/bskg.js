@@ -232,8 +232,14 @@ var BSKG = (function () {
   function schAll(o){ var t=newS(); addS(t,o.ln); addS(t,o.t6); addS(t,o.dn); return t; }
   function schDet(s,sc){ var d=s.det||[]; if(sc!=='all') d=d.filter(function(x){return x.sx===sc;}); return d.filter(function(x){return x.b||x.c;}); }
   function detTab(arr){ if(!arr.length) return '<p class="nil" style="margin:4px 0">Tiada butiran opsyen.</p>';
-    arr=arr.slice().sort(function(a,b){ return opNm(a.op).localeCompare(opNm(b.op)); });
-    return '<table class="bt sub"><thead><tr><th>Opsyen</th><th class="num">Keperluan</th><th class="num">Pengisian</th><th class="num">%</th><th class="num">Status</th></tr></thead><tbody>'+
+    var dc=fM.dsortC||'op', dd=fM.dsortD||1;
+    arr=arr.slice().sort(function(a,b){
+      if(dc!=='op'){ function mv(d){ switch(dc){ case 'b':return d.b; case 'c':return d.c; case 'pct':return d.b>0?d.c/d.b:0; case 'st':return d.c-d.b; } return 0; }
+        var x=(mv(a)-mv(b))*dd; if(x) return x; }
+      return opNm(a.op).localeCompare(opNm(b.op))*(dc==='op'?dd:1);
+    });
+    function ar(c){ return dc===c?'<span class="sar">'+(dd>0?'\u25B2':'\u25BC')+'</span>':''; }
+    return '<table class="bt sub"><thead><tr><th class="sortable" data-dsort="op">Opsyen'+ar('op')+'</th><th class="num sortable" data-dsort="b">Keperluan'+ar('b')+'</th><th class="num sortable" data-dsort="c">Pengisian'+ar('c')+'</th><th class="num sortable" data-dsort="pct">%'+ar('pct')+'</th><th class="num sortable" data-dsort="st">Status'+ar('st')+'</th></tr></thead><tbody>'+
       arr.map(function(d){ return '<tr><td class="snm">'+esc(opNm(d.op))+'</td><td class="num">'+f2(d.b)+'</td><td class="num">'+fi(d.c)+'</td><td class="num">'+pctCell(d.c,d.b)+'</td><td class="num">'+stBadge(d.c-d.b)+'</td></tr>'; }).join('')+
       '</tbody></table>'; }
   /* sel agregat (Waran/Keperluan/Pengisian/%/Status/HAD). noW=subset opsyen: eOperasi tiada Waran per-opsyen -> '—', % guna isi/keperluan */
@@ -253,7 +259,14 @@ var BSKG = (function () {
   function miniRowsSchool(ppd, sek, sc){ /* baris sekolah untuk satu PPD+seksyen */
     var list=Object.keys(sek||{}).map(function(k){return sek[k];});
     list=list.filter(function(s){ var v=(sc==='all')?schAll(s):s[sc]; return v && (v.a||v.b||v.c); });
-    list.sort(function(a,b){ return (a.nama||'').localeCompare(b.nama||''); });
+    list.sort(function(a,b){
+      if(fM.sortC && fM.sortC!=='nm'){
+        var va=(sc==='all')?schAll(a):(a[sc]||newS()), vb=(sc==='all')?schAll(b):(b[sc]||newS());
+        function mv(v){ switch(fM.sortC){ case 'a':return v.a; case 'b':return v.b; case 'c':return v.c; case 'pct':return v.a>0?v.c/v.a:0; case 'st':return v.c-v.b; case 'had':return v.a-v.c; } return 0; }
+        var d=(mv(va)-mv(vb))*fM.sortD; if(d) return d;
+      }
+      return (a.nama||'').localeCompare(b.nama||'')*(fM.sortC==='nm'?fM.sortD:1);
+    });
     return list.map(function(s){ var v=(sc==='all')?schAll(s):s[sc];
       var id=ppd+'|'+(s.kod||s.nama)+'|'+sc, ob=!!fM.bukaSekD[id];
       var row='<tr class="sekr'+(ob?' open':'')+'" data-skd="'+esc(id)+'"><td class="snm sek"><span class="caret"></span>'+esc(s.nama)+'</td>'+schCells(v)+'</tr>';
@@ -278,7 +291,8 @@ var BSKG = (function () {
     var order=A.order.slice();
     if(fM.ppd) order=order.filter(function(p){ return p===fM.ppd; });
     if(fM.status!=='semua') order=order.filter(function(p){ var g=A.byP[p].all||newS(); var t=g.c-g.b; return fM.status==='kurang'?t<0:fM.status==='lebih'?t>0:t===0; });
-    if(fM.sortC){ order.sort(function(p1,p2){ if(fM.sortC==='nm') return p1.localeCompare(p2)*fM.sortD;
+    var adaBuka=Object.keys(fM.buka||{}).some(function(p){ return fM.buka[p]; });
+    if(fM.sortC && !adaBuka){ order.sort(function(p1,p2){ if(fM.sortC==='nm') return p1.localeCompare(p2)*fM.sortD;
         var g1=A.byP[p1][sc]||newS(), g2=A.byP[p2][sc]||newS();
         function mv(g){ switch(fM.sortC){ case 'a':return g.a; case 'b':return g.b; case 'c':return g.c; case 'pct':return g.a>0?g.c/g.a:0; case 'st':return g.c-g.b; case 'had':return g.a-g.c; } return 0; }
         return (mv(g1)-mv(g2))*fM.sortD; });
@@ -318,6 +332,7 @@ var BSKG = (function () {
     qa('[data-sp]',$('bView')).forEach(function(r){ r.onclick=function(){ var key=r.dataset.sp+'|'+r.dataset.sc2; fM.bukaSek[key]=!fM.bukaSek[key]; mini(); }; });
     qa('[data-skd]',$('bView')).forEach(function(r){ r.onclick=function(){ var id=r.dataset.skd; fM.bukaSekD[id]=!fM.bukaSekD[id]; mini(); }; });
     qa('[data-sortc]',$('bView')).forEach(function(th){ th.onclick=function(){ var c=th.dataset.sortc; if(fM.sortC===c){ fM.sortD=-fM.sortD; } else { fM.sortC=c; fM.sortD=1; } mini(); }; });
+    qa('[data-dsort]',$('bView')).forEach(function(th){ th.onclick=function(e){ e.stopPropagation(); var c=th.dataset.dsort; if(fM.dsortC===c){ fM.dsortD=-(fM.dsortD||1); } else { fM.dsortC=c; fM.dsortD=1; } mini(); }; });
   }
 
   /* ================= Heatmap ================= */

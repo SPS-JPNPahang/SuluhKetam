@@ -247,12 +247,15 @@ function muatEgt(f, teks) {
   try { baris = parseEgt(teks, jenis); if (baris.length && baris[0].jenis) jenis = baris[0].jenis; }
   catch (e) { dialog('<h3>Gagal baca eGTukar</h3><p>' + esc(e.message) + '</p><div class="acts"><button class="btn pri" id="ok" type="button">OK</button></div>'); $('ok').onclick = tutup; return; }
   if (!baris.length) { dialog('<h3>Tiada permohonan</h3><p>Tiada baris dengan NO. PERMOHONAN.</p><div class="acts"><button class="btn pri" id="ok" type="button">OK</button></div>'); $('ok').onclick = tutup; return; }
+  var sList = (typeof META !== 'undefined' && META && META.sesiEgt) ? META.sesiEgt : [];
   var lastSesi = '';
   try { lastSesi = localStorage.getItem('pgp_egt_sesi') || ''; } catch (e) {}
+  if (!lastSesi && sList.length) lastSesi = sList[0];
+  var sDL = '<datalist id="egtSesiDL">' + sList.map(function (s) { return '<option value="' + esc(s) + '">'; }).join('') + '</datalist>';
   dialog('<h3>Muat naik eGTukar?</h3><p><b>' + esc(f.name) + '</b></p><p>Jenis: ' + esc(jenis) + ' · ' + fmt(baris.length) + ' permohonan</p>' +
     '<div class="fld" style="margin:10px 0"><label>Sesi / kitaran (wajib)</label>' +
-    '<input id="egtSesi" type="text" placeholder="cth: November 2027" value="' + esc(lastSesi) + '" autocomplete="off" style="text-align:left;letter-spacing:normal"></div>' +
-    '<p style="color:var(--mute)">Guna nama sama untuk import ke-2/ke-3 kitaran ini; tukar nama untuk kitaran baru. Dikemas kini ikut NO. PERMOHONAN; keputusan SPS tidak disentuh.</p>' +
+    '<input id="egtSesi" type="text" list="egtSesiDL" placeholder="cth: November 2027" value="' + esc(lastSesi) + '" autocomplete="off" style="text-align:left;letter-spacing:normal">' + sDL + '</div>' +
+    '<p style="color:var(--mute)">Pilih sesi sedia ada dari senarai, atau taip nama baharu. Dikemas kini ikut NO. PERMOHONAN; keputusan SPS tidak disentuh.</p>' +
     '<div class="acts"><button class="btn ghost" id="no" type="button">Batal</button><button class="btn pri" id="ya" type="button">Muat naik</button></div>');
   $('no').onclick = tutup;
   $('ya').onclick = function () {

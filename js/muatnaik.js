@@ -247,16 +247,23 @@ function muatEgt(f, teks) {
   try { baris = parseEgt(teks, jenis); if (baris.length && baris[0].jenis) jenis = baris[0].jenis; }
   catch (e) { dialog('<h3>Gagal baca eGTukar</h3><p>' + esc(e.message) + '</p><div class="acts"><button class="btn pri" id="ok" type="button">OK</button></div>'); $('ok').onclick = tutup; return; }
   if (!baris.length) { dialog('<h3>Tiada permohonan</h3><p>Tiada baris dengan NO. PERMOHONAN.</p><div class="acts"><button class="btn pri" id="ok" type="button">OK</button></div>'); $('ok').onclick = tutup; return; }
+  var lastSesi = '';
+  try { lastSesi = localStorage.getItem('pgp_egt_sesi') || ''; } catch (e) {}
   dialog('<h3>Muat naik eGTukar?</h3><p><b>' + esc(f.name) + '</b></p><p>Jenis: ' + esc(jenis) + ' · ' + fmt(baris.length) + ' permohonan</p>' +
-    '<p style="color:var(--mute)">Dikemas kini ikut NO. PERMOHONAN; keputusan SPS tidak disentuh. Status berubah di bawah keputusan sedia ada akan ditanda semak-semula.</p>' +
+    '<div class="fld" style="margin:10px 0"><label>Sesi / kitaran (wajib)</label>' +
+    '<input id="egtSesi" type="text" placeholder="cth: November 2027" value="' + esc(lastSesi) + '" autocomplete="off" style="text-align:left;letter-spacing:normal"></div>' +
+    '<p style="color:var(--mute)">Guna nama sama untuk import ke-2/ke-3 kitaran ini; tukar nama untuk kitaran baru. Dikemas kini ikut NO. PERMOHONAN; keputusan SPS tidak disentuh.</p>' +
     '<div class="acts"><button class="btn ghost" id="no" type="button">Batal</button><button class="btn pri" id="ya" type="button">Muat naik</button></div>');
   $('no').onclick = tutup;
   $('ya').onclick = function () {
+    var sesi = ($('egtSesi') ? $('egtSesi').value : '').trim();
+    if (!sesi) { alert('Sila isi nama Sesi dahulu.'); return; }
+    try { localStorage.setItem('pgp_egt_sesi', sesi); } catch (e) {}
     dialog('<div class="spin"></div><h3>Menghantar eGTukar…</h3>');
-    apiCall('import', { jenis: 'egtukar', baris: baris }).then(function (r) {
+    apiCall('import', { jenis: 'egtukar', baris: baris, sesi: sesi }).then(function (r) {
       if (!r.ok) { dialog('<h3>Gagal</h3><p>' + esc(r.msg || '') + '</p><div class="acts"><button class="btn pri" id="ok" type="button">OK</button></div>'); $('ok').onclick = tutup; return; }
       EGT.reset(); selepasMuat();
-      dialog('<h3>eGTukar dikemas kini</h3><p>Baharu: ' + fmt(r.baharu || 0) + ' · Dikemas kini: ' + fmt(r.kemas || 0) + ' · Perlu semak semula: ' + fmt(r.semakSemula || 0) + '</p><div class="acts"><button class="btn pri" id="ok" type="button">OK</button></div>');
+      dialog('<h3>eGTukar dikemas kini</h3><p>Sesi: <b>' + esc(r.sesi || sesi) + '</b> · Baharu: ' + fmt(r.baharu || 0) + ' · Dikemas kini: ' + fmt(r.kemas || 0) + ' · Perlu semak semula: ' + fmt(r.semakSemula || 0) + '</p><div class="acts"><button class="btn pri" id="ok" type="button">OK</button></div>');
       $('ok').onclick = function () { tutup(); if (TAB === 'E') EGT.render(); };
     });
   };

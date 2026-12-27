@@ -139,11 +139,12 @@ var EGT = (function () {
   function topbar() {
     var kira = {}; MODUL.forEach(function (mm) { kira[mm[0]] = (cache || []).filter(function (x) { return x.jenis === mm[0] && katOf(x) === lvl; }).length; });
     var h = '<div class="egtop">';
-    h += '<div class="egtop-r">' + seg(MODUL.map(function (mm) { return [mm[0], mm[1] + ' (' + (kira[mm[0]] || 0) + ')']; }), modul, 'data-mod') + seg([['r', 'Rendah'], ['m', 'Menengah']], lvl, 'data-lvl') + seg([['ppd', 'Ikut PPD'], ['negeri', 'Seluruh Pahang']], nView, 'data-view') + '</div>';
-    h += '<div class="egtop-r"><input type="search" id="egCari" class="egcari" placeholder="Cari nama / KP / no. permohonan…" value="' + esc(fQ) + '" autocomplete="off">' +
+    h += '<div class="egtop-r egtop-ctrl">' + seg(MODUL.map(function (mm) { return [mm[0], mm[1] + ' (' + (kira[mm[0]] || 0) + ')']; }), modul, 'data-mod') + seg([['r', 'Rendah'], ['m', 'Menengah']], lvl, 'data-lvl') + seg([['ppd', 'Ikut PPD'], ['negeri', 'Seluruh Pahang']], nView, 'data-view') +
+      '<div class="egbtns">' +
       '<button class="btn ghost sm" id="egFltBtn" type="button">⚙ Tapisan' + (aktifFlt() ? ' •' : '') + '</button>' +
       '<button class="btn ghost sm" id="egLap" type="button">Laporan</button>' +
-      '<button class="btn ghost sm" id="egReload" type="button">↻ Muat semula</button></div>';
+      '<button class="btn ghost sm" id="egReload" type="button">↻ Muat semula</button></div></div>';
+    h += '<div class="egtop-r egtop-srch"><input type="search" id="egCari" class="egcari" placeholder="Cari nama / KP / no. permohonan…" value="' + esc(fQ) + '" autocomplete="off"></div>';
     return h + '</div>';
   }
   function aktifFlt() { return fPpd || fAksi || opsSel().length || fFlag.token || fFlag.pjj || fFlag.k2 || fFlag.pas || fFlag.rund; }

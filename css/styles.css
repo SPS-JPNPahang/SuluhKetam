@@ -1017,3 +1017,9 @@ html[data-theme="light"] .logo{ box-shadow:0 4px 0 #9E2B23; }
 .pginfo span{ font-size:12px; color:var(--mute); overflow-wrap:anywhere; }
 .pgctl{ display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
 .pgsel{ height:32px; border:1px solid var(--line); border-radius:8px; background:var(--fld); color:var(--ink); padding:0 8px; font:inherit; font-size:12px; font-weight:600; }
+/* ===== eGTukar top bar — guna lebar penuh ===== */
+.egtop{ flex-direction:column; align-items:stretch; gap:12px; }
+.egtop-r{ width:100%; }
+.egtop-ctrl{ flex-wrap:wrap; gap:10px; align-items:center; }
+.egbtns{ display:flex; gap:8px; margin-left:auto; flex-wrap:wrap; }
+.egtop-srch .egcari{ flex:1 1 auto; width:auto; min-width:0; }

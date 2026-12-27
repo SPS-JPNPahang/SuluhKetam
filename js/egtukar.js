@@ -48,9 +48,9 @@ var EGT = (function () {
   function waj(x) { return +((x.data && x.data.wajaran) || 0) || 0; }
 
   function isToken(x) { return x.jenis === 'keluar' && notaOf(x).token; }
-  // RUNDING ikut NEGERI: calon = guru KELUAR Pahang yg nak ke negeri ASAL si-masuk (boleh kita tawar kpd negeri itu).
-  // opsyen sama = bonus (bukan syarat), token = bonus. Dikelompok ikut opsyen di UI; PIC pilih.
-  function tokenCalon(mRec) { var neg = dariNeg(mRec), kt = katOf(mRec), op = opsOf(mRec); if (!neg) return []; return (cache || []).filter(function (x) { return x.jenis === 'keluar' && katOf(x) === kt && keNeg(x) === neg; }).sort(function (a, b) { return (opsOf(b) === op) - (opsOf(a) === op) || (notaOf(b).token - notaOf(a).token) || waj(b) - waj(a); }); }
+  // RUNDING ikut NEGERI: calon = guru KELUAR Pahang BERTANDA TOKEN + DITAHAN yg nak ke negeri ASAL si-masuk.
+  // SYARAT: token + keputusan TIDAK + kategori sama + negeri tuju sama + opsyen sama. PPD sama = keutamaan (bukan syarat).
+  function tokenCalon(mRec) { var neg = dariNeg(mRec), kt = katOf(mRec), op = opsOf(mRec), pp = ppdDipohonOf(mRec); if (!neg || !op) return []; return (cache || []).filter(function (x) { return x.jenis === 'keluar' && notaOf(x).token && kepOf(x) === 'tidak' && katOf(x) === kt && keNeg(x) === neg && opsOf(x) === op; }).sort(function (a, b) { return (ppdOf(b) === pp) - (ppdOf(a) === pp) || waj(b) - waj(a); }); }
   // Cadangan di KELUAR: guru MASUK yg datang dari negeri yg guru keluar ini nak tuju.
   function padananMasuk(kRec) { var neg = keNeg(kRec), kt = katOf(kRec), op = opsOf(kRec); if (!neg) return []; return (cache || []).filter(function (x) { return x.jenis === 'masuk' && katOf(x) === kt && dariNeg(x) === neg; }).sort(function (a, b) { return (opsOf(b) === op) - (opsOf(a) === op) || waj(b) - waj(a); }); }
   function ditawarUntuk(kRec) { return (cache || []).filter(function (x) { return x.jenis === 'masuk' && notaOf(x).jb === kRec.no_permohonan; }); }
@@ -207,6 +207,9 @@ var EGT = (function () {
     $('egMain').querySelectorAll('[data-eno]').forEach(function (r) { r.onclick = function () { cur = r.dataset.eno; editMode = false; pjjSel = null; jbSel = null; cadOps = ''; renderMain(); }; });
   }
 
+  function tokKira() { var dt = (cache || []).filter(function (x) { return x.jenis === 'keluar' && katOf(x) === lvl && kepOf(x) === 'tidak'; }); var tk = dt.filter(function (x) { return notaOf(x).token; }).length; return { tahan: dt.length, token: tk, belum: dt.length - tk }; }
+  function tokBar() { if (modul !== 'keluar') return ''; var t = tokKira(); if (!t.tahan) return ''; return '<p class="egsum egtokbar">🎫 TOKEN: <b>' + t.token + '</b> ditanda · <b>' + t.belum + '</b> ditahan belum token (drp ' + t.tahan + ' ditahan)</p>'; }
+
   /* ===================== JADUAL AKORDION ===================== */
   function jadual(base) {
     var byP = {}; PPD11.forEach(function (p) { byP[p] = []; });
@@ -249,7 +252,7 @@ var EGT = (function () {
   }
   function jadualNegeri(base) {
     var h = '<p class="hint">Seluruh Pahang — satu jadual. Klik mana-mana header untuk sort (wajaran, opsyen, PPD…). Sort opsyen = lihat opsyen sama bersebelahan.</p>';
-    h += '<p class="egsum">' + modul.toUpperCase() + ' · ' + (lvl === 'r' ? 'Rendah' : 'Menengah') + ' · <b>' + base.length + '</b> pemohon' + (aktifFlt() ? ' (ditapis)' : '') + '</p>';
+    h += '<p class="egsum">' + modul.toUpperCase() + ' · ' + (lvl === 'r' ? 'Rendah' : 'Menengah') + ' · <b>' + base.length + '</b> pemohon' + (aktifFlt() ? ' (ditapis)' : '') + '</p>' + tokBar();
     if (!base.length) { h += '<div class="empty">Tiada pemohon untuk tapisan ini.</div>'; $('egMain').innerHTML = h; return; }
     h += '<div class="egtblw"><table class="egtbl"><thead><tr>' + thSort('nama', 'Nama') + thSort('ppd', 'PPD') + thSort('opsyen', 'Opsyen') + thSort('hala', 'Hala tuju') + thSort('wajaran', 'Wajaran', 'num') + '<th>Tanda</th>' + thSort('status', 'Status') + '</tr></thead><tbody>';
     sortRows(base).forEach(function (x) {
@@ -355,7 +358,7 @@ var EGT = (function () {
       h += '<div class="fld"><label>Perkahwinan Jarak Jauh (PJJ)</label><div class="seg egpjj">' +
         '<button class="sgb' + (curPjj === 'Y' ? ' on' : '') + '" data-pjj="Y" type="button">Ya</button>' +
         '<button class="sgb' + (curPjj === 'N' ? ' on' : '') + '" data-pjj="N" type="button">Tidak</button></div></div>';
-      if (jenis === 'keluar') h += '<label class="egchk"><input type="checkbox" id="eTok"' + (no.token ? ' checked' : '') + '> Tanda sebagai <b>TOKEN</b> (aset kita untuk runding)</label>';
+      if (jenis === 'keluar') h += '<label class="egchk"><input type="checkbox" id="eTok"' + (no.token ? ' checked' : '') + '> Tanda sebagai <b>TOKEN</b> (aset runding — hanya sah jika keputusan TIDAK/ditahan)</label>';
       if (jenis === 'masuk') {
         var cal = tokenCalon(x), box = '<label class="fldlbl">Calon KELUAR untuk ditawar kepada ' + esc(dariNeg(x) || 'negeri asal') + ' (guru Pahang yg nak ke sana) — pilih opsyen, klik satu nama:</label>';
         if (cal.length) {
@@ -391,6 +394,7 @@ var EGT = (function () {
         var teks = ($('eNota') || {}).value || '', jb = curJb || '', tok = $('eTok') ? $('eTok').checked : no.token,
           rund = $('eRnd') ? $('eRnd').checked : no.runding, pj = (pjjSel != null) ? pjjSel : (no.pjj || (pjjAuto(x) ? 'Y' : 'N'));
         if (!rund) jb = '';
+        if (b.dataset.ek !== 'tidak') tok = false;   // token hanya sah bila keputusan TIDAK (ditahan)
         if (pj !== (pjjAuto(x) ? 'Y' : 'N') && !confirm('Status PJJ akan disimpan sebagai "' + (pj === 'Y' ? 'Ya' : 'Tidak') + '" (cadangan sistem: ' + (pjjAuto(x) ? 'Ya' : 'Tidak') + ').\nTeruskan simpan?')) return;
         savingOn();
         apiCall('keputusan', { no_permohonan: x.no_permohonan, jenis: x.jenis, keputusan: KEP2BE[b.dataset.ek], nota: notaPack(teks, { jb: jb, token: tok, runding: rund, pjj: pj }) }).then(function (r) {

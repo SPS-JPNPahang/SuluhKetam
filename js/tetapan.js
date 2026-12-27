@@ -22,10 +22,7 @@ var TET = (function () {
       baris('bskg_m_ppd','BSKG Menengah — PPD')+baris('bskg_m_sek','BSKG Menengah — Sekolah')+
       '</tbody></table>'+
       '<div id="egtStat" class="sub" style="margin-top:10px">Memuat status eGTukar…</div></section>';
-    if (admin) h += '<section class="tcard" style="margin-top:14px"><h3><svg class="ico"><use href="#i-brief"/></svg>Subjek layak TOKEN (eGTukar)</h3>'+
-      '<p style="font-size:12px;color:var(--mute);margin-bottom:6px">Tick opsyen yang layak jadi TOKEN (aset runding). Asing rendah &amp; menengah. Jika tiada ditick, semua opsyen dibenarkan.</p>'+
-      '<div id="tokBox" class="sub">Memuat opsyen…</div>'+
-      '<div class="acts" style="margin-top:8px"><button class="btn pri" id="tokSave" type="button">Simpan subjek token</button></div></section>';
+
     if (admin) h += '<section class="tcard" style="margin-top:14px"><h3><svg class="ico"><use href="#i-user"/></svg>Pengurusan Pengguna</h3>'+
       '<p style="font-size:12px;color:var(--mute);margin-bottom:6px">Luluskan pendaftaran, tetapkan level, nyahaktif, atau buka kunci akaun.</p>'+
       '<div id="pgBox" class="sub">Memuat senarai pengguna…</div></section>';
@@ -35,18 +32,12 @@ var TET = (function () {
     m.innerHTML = h;
     var lo=$('tetLogout'); if(lo) lo.onclick=logout;
     var cc=$('tetCache'); if(cc) cc.onclick=function(){ cc.disabled=true; cc.textContent='Mengosongkan…'; idbPadam().then(function(){ location.reload(); }); };
-    var tsv=$('tokSave'); if(tsv) tsv.onclick=function(){ ['r','m'].forEach(function(kt){ var sel=[]; var cbs=document.querySelectorAll('#tokBox input[data-kt="'+kt+'"]:checked'); for(var i=0;i<cbs.length;i++) sel.push(cbs[i].value); try{ localStorage.setItem('pgp_egt_token_subj_'+kt, sel.join('\n')); }catch(e){} }); tsv.textContent='Disimpan ✓'; setTimeout(function(){tsv.textContent='Simpan subjek token';},1500); };
+
     apiCall('egtukar',{}).then(function(r){ var s=(r&&r.ok?r.senarai:[])||[];
       function c(j,kt){ return s.filter(function(x){ return x.jenis===j && (x.kategori||'r')===kt; }).length; }
       var el=$('egtStat'); if(el){ if(!s.length) el.textContent='eGTukar: tiada data lagi.';
         else el.innerHTML='<b>eGTukar</b> — Rendah: Keluar '+c('keluar','r')+' · Masuk '+c('masuk','r')+' · Antara '+c('antara daerah','r')+' &nbsp;|&nbsp; Menengah: Keluar '+c('keluar','m')+' · Masuk '+c('masuk','m')+' · Antara '+c('antara daerah','m'); }
-      var tb=$('tokBox'); if(tb){
-        function opsK(kt){ var set={}; s.forEach(function(x){ if((x.kategori||'r')===kt){ var o=(x.data&&(x.data.opsyen||x.data.subjek))||''; if(o) set[o]=1; } }); return Object.keys(set).sort(); }
-        function saved(kt){ try{ return (localStorage.getItem('pgp_egt_token_subj_'+kt)||'').split('\n').map(function(z){return z.trim();}).filter(Boolean); }catch(e){ return []; } }
-        function grp(kt,label){ var ops=opsK(kt), sv=saved(kt); if(!ops.length) return '<div style="margin-bottom:8px"><b>'+label+':</b> tiada opsyen (upload fail '+label+' dulu)</div>';
-          return '<div style="margin-bottom:10px"><div style="font-weight:700;font-size:12px;margin:6px 0 4px">'+label+'</div>'+ops.map(function(o){ return '<label class="egchk" style="margin-bottom:4px"><input type="checkbox" data-kt="'+kt+'" value="'+esc(o)+'"'+(sv.indexOf(o)>-1?' checked':'')+'> '+esc(o)+'</label>'; }).join('')+'</div>'; }
-        tb.innerHTML = grp('r','Rendah')+grp('m','Menengah');
-      } });
+    });
     if (admin) muatPengguna_();
   }
 

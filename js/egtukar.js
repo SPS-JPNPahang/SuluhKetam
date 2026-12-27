@@ -442,33 +442,13 @@ var EGT = (function () {
 
   /* ===================== LAPORAN (pivot + sebelum/selepas) ===================== */
   function laporan() {
-    var base = (cache || []).filter(function (x) { return x.jenis === modul && katOf(x) === lvl && (fSesi === null || (x.sesi || '') === fSesi); });
-    var h = '<div class="tbar"><button class="btn grn" id="lapBack" type="button"><svg class="ico"><use href="#i-back"/></svg><span>Kembali</span></button>' +
-      '<h2 style="margin:0 0 0 4px;font-size:16px">Laporan — ' + modul.toUpperCase() + ' · ' + (lvl === 'r' ? 'Rendah' : 'Menengah') + '</h2></div>';
-    function tally(rows) { var t = { setuju: 0, kiv: 0, tidak: 0, belum: 0 }; rows.forEach(function (x) { var k = kepOf(x); t[k || 'belum']++; }); return t; }
-    var tot = tally(base);
-    h += '<div class="statrow">' + [['Lulus', tot.setuju, 'ok'], ['KIV', tot.kiv, 'gold'], ['Tidak', tot.tidak, 'bad'], ['Belum', tot.belum, 'd']].map(function (s) { return '<div class="statbox"><div class="chip ' + s[2] + '">' + s[0] + '</div><div class="statn">' + s[1] + '</div></div>'; }).join('') + '</div>';
-    h += '<section class="tcard egc-blue wide"><h3>Ikut PPD</h3><div style="overflow-x:auto"><table class="ttab"><thead><tr><th>PPD</th><th>Lulus</th><th>KIV</th><th>Tidak</th><th>Belum</th><th>Jumlah</th></tr></thead><tbody>';
-    PPD11.forEach(function (p) { var rows = base.filter(function (x) { return ppdField(x) === p; }); if (!rows.length) return; var t = tally(rows); h += '<tr><td style="text-align:left">' + esc(p) + '</td><td>' + t.setuju + '</td><td>' + t.kiv + '</td><td>' + t.tidak + '</td><td>' + t.belum + '</td><td>' + rows.length + '</td></tr>'; });
-    h += '<tr style="font-weight:800;border-top:2px solid var(--ln4)"><td style="text-align:left">PAHANG (jumlah)</td><td>' + tot.setuju + '</td><td>' + tot.kiv + '</td><td>' + tot.tidak + '</td><td>' + tot.belum + '</td><td>' + base.length + '</td></tr>';
-    h += '</tbody></table></div></section>';
-    var ops = {}; base.forEach(function (x) { var o = (x.data && (x.data.opsyen || x.data.subjek)) || '(tiada)'; (ops[o] = ops[o] || []).push(x); });
-    var isKeluar = modul === 'keluar';
-    h += '<section class="tcard egc-amber wide"><h3>Ikut opsyen' + (isKeluar ? ' + % pengisian negeri (sebelum → selepas keluar)' : '') + '</h3><div style="overflow-x:auto"><table class="ttab"><thead><tr><th>Opsyen</th><th>Lulus</th><th>KIV</th><th>Tidak</th><th>Belum</th>' +
-      (isKeluar ? '<th>% Sebelum</th><th>% Selepas</th><th>C−B selepas</th>' : '') + '</tr></thead><tbody>';
-    Object.keys(ops).sort().forEach(function (o) {
-      var rows = ops[o], t = tally(rows), extra = '';
-      if (isKeluar) { var bc = bcRaw(o, null, lvl); if (bc && bc.b > 0) { var selepasC = bc.c - t.setuju; extra = '<td>' + f2(bc.c / bc.b * 100) + '%</td><td>' + f2(selepasC / bc.b * 100) + '%</td><td>' + f2(selepasC - bc.b) + '</td>'; } else extra = '<td>-</td><td>-</td><td>-</td>'; }
-      h += '<tr><td style="text-align:left">' + esc(o) + '</td><td>' + t.setuju + '</td><td>' + t.kiv + '</td><td>' + t.tidak + '</td><td>' + t.belum + '</td>' + extra + '</tr>';
+    var base = (cache || []).filter(function (x) { return x.jenis === modul && (fSesi === null || (x.sesi || '') === fSesi); });
+    var rows = base.map(function (x) {
+      return { ppd: ppdField(x), ops: opsOf(x) || '(tiada)', pjj: pjjFinal(x), kep: kepOf(x), kat: katOf(x),
+               status: x.status || {}, jenis: x.jenis, nama: (x.data && x.data.nama) || '', kp: String((x.data && x.data.kp) || '') };
     });
-    h += '</tbody></table></div>' + (isKeluar ? '<p class="sub" style="margin-top:8px">% Sebelum = C/B · % Selepas = (C − bil. Lulus)/B · C−B selepas = kedudukan negeri selepas pelepasan.</p>' : '') + '</section>';
-    var pjjG = { ya: [], tidak: [] };
-    base.forEach(function (x) { (pjjFinal(x) ? pjjG.ya : pjjG.tidak).push(x); });
-    h += '<section class="tcard egc-blue wide"><h3>Ikut PJJ</h3><div style="overflow-x:auto"><table class="ttab"><thead><tr><th>PJJ</th><th>Lulus</th><th>KIV</th><th>Tidak</th><th>Belum</th><th>Jumlah</th></tr></thead><tbody>';
-    [['PJJ: Ya', pjjG.ya], ['PJJ: Tidak', pjjG.tidak]].forEach(function (g) { var t = tally(g[1]); h += '<tr><td style="text-align:left">' + g[0] + '</td><td>' + t.setuju + '</td><td>' + t.kiv + '</td><td>' + t.tidak + '</td><td>' + t.belum + '</td><td>' + g[1].length + '</td></tr>'; });
-    h += '</tbody></table></div></section>';
-    $('egMain').innerHTML = h;
-    $('lapBack').onclick = function () { vw = 'list'; renderMain(); };
+    LAPTUKAR.render($('egMain'), { rows: rows, modul: modul, lvl: lvl, sesi: (fSesi || ''), PPD11: PPD11,
+      kembali: function () { vw = 'list'; renderMain(); } });
   }
 
   try { var svLvl = localStorage.getItem('pgp_egt_lvl_' + ((USER && USER.emel) || '')); if (svLvl === 'r' || svLvl === 'm') lvl = svLvl; } catch (e) {}

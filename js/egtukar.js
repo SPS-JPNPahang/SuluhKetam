@@ -39,7 +39,7 @@ var EGT = (function () {
   function notaPack(teks, o) { o = o || {}; return String(teks || '') + (o.jb ? ' ||JB=' + o.jb : '') + (o.token ? ' ||TOKEN=1' : '') + (o.runding ? ' ||RND=1' : '') + (o.pjj ? ' ||PJJ=' + o.pjj : ''); }
   function kepOf(x) { var k = x.keputusan ? String(x.keputusan.keputusan || '').toLowerCase() : ''; if (k === 'lepas') k = 'setuju'; if (k === 'tahan') k = 'tidak'; if (k === 'bersyarat') k = 'kiv'; return (k === 'setuju' || k === 'tidak' || k === 'kiv') ? k : ''; }
   function notaOf(x) { return notaUnpack(x.keputusan ? x.keputusan.nota : ''); }
-  function kepInfo(x) { var q = x.keputusan || {}; return { pegawai: q.pegawai || '', tarikh: q.tarikh || '', semak: q.semak_semula ? 1 : 0 }; }
+  function kepInfo(x) { var q = x.keputusan || {}; return { pegawai: q.pegawai || '', tarikh: q.tarikh || '', semak: q.semak_semula ? 1 : 0, semakNota: q.semak_nota || '' }; }
   function recOf(no) { return (cache || []).filter(function (y) { return y.no_permohonan === no; })[0] || null; }
   function opsOf(x) { return String((x.data && (x.data.opsyen || x.data.subjek)) || '').toUpperCase().trim(); }
   function ppdOf(x) { return String((x.data && x.data.ppd_asal) || '').toUpperCase().replace(/^PPD\s+/, '').trim(); }
@@ -419,7 +419,7 @@ var EGT = (function () {
         (ro ? '<p class="sub" style="margin-top:8px">📁 Sesi lama — baca sahaja. Tukar ke sesi terkini di bar atas untuk buat keputusan.</p>' : '') +
         (info.pegawai ? '<p class="sub" style="margin-top:8px">Diputuskan oleh <b>' + esc(info.pegawai) + '</b>' + (info.tarikh ? ' pada ' + esc(info.tarikh) : '') + '</p>' : '') +
         (no.teks ? '<p class="sub" style="margin-top:4px">Nota: <i>' + esc(no.teks) + '</i></p>' : '') +
-        (info.semak ? '<p class="sub" style="margin-top:4px;color:var(--why,#F2C94C)">⚠ Status rasmi berubah selepas keputusan — sila semak semula.</p>' : '') + '</section>';
+        (info.semak ? '<p class="sub" style="margin-top:4px;color:var(--why,#F2C94C)">⚠ Status rasmi berubah selepas keputusan — sila semak semula.' + (info.semakNota ? '<br><b>Berubah:</b> ' + esc(info.semakNota) : '') + '</p>' : '') + '</section>';
     } else {
       var curPjj = (pjjSel != null) ? pjjSel : (no.pjj || (pjjAuto(x) ? 'Y' : 'N'));
       h += '<section class="tcard egc-green wide"><h3><svg class="ico"><use href="#i-brief"/></svg>Keputusan SPS (PIC)</h3>';

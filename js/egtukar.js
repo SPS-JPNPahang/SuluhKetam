@@ -12,7 +12,7 @@ var EGT = (function () {
   var CKEY = 'pgp_egt_cache_v1';
   var cache = null, cur = null, modul = 'keluar', lvl = 'r', vw = 'list';
   var fPpd = '', fAksi = '', fOpsSet = {}, fQ = '', fFlag = {}, editMode = false, pjjSel = null;
-  var openPpd = {}, fltOpen = false, nView = 'ppd', sortCol = 'wajaran', sortDir = -1, cadOps = '', jbSel = null, fSesi = null;
+  var openPpd = {}, fltOpen = false, nView = 'ppd', sortCol = 'wajaran', sortDir = -1, cadOps = '', jbSel = null, fSesi = null, fWaj = 0, fOpsOpen = false, fExtOpen = false;
   var MODUL = [['keluar', 'KELUAR'], ['masuk', 'MASUK'], ['antara daerah', 'ANTARA DAERAH']];
   var PPD11 = ['BENTONG', 'BERA', 'CAMERON HIGHLANDS', 'JERANTUT', 'KUANTAN', 'LIPIS', 'MARAN', 'PEKAN', 'RAUB', 'ROMPIN', 'TEMERLOH'];
   function normPpd(p) { p = String(p || '').toUpperCase().replace(/^PPD\s+/, '').replace(/^KUALA\s+/, '').replace(/\s+/g, ' ').trim(); if (/CAMERON/.test(p)) return 'CAMERON HIGHLANDS'; if (PPD11.indexOf(p) > -1) return p; for (var i = 0; i < PPD11.length; i++) if (p && (p.indexOf(PPD11[i]) > -1 || PPD11[i].indexOf(p) > -1)) return PPD11[i]; return p; }
@@ -83,6 +83,7 @@ var EGT = (function () {
     if (x.jenis === 'masuk') return 'dari ' + (d.dari_negeri || '?') + ' → ' + (d.ppd_dipohon || '-');
     return '→ ' + (d.ke_negeri || '?') + (d.ppd_dipohon ? ' · ' + d.ppd_dipohon : '');
   }
+  function halaNegeri(x) { var d = x.data || {}; if (x.jenis === 'antara daerah') return d.ppd_dipohon || '-'; if (x.jenis === 'masuk') return d.dari_negeri || '?'; return d.ke_negeri || '?'; }
   function kepFilt(x) { var k = kepOf(x); return fAksi === '' || (fAksi === 'belum' ? !k : k === fAksi); }
   function flagMatch(x) {
     if (fFlag.token && !isToken(x)) return false;
@@ -99,6 +100,7 @@ var EGT = (function () {
     return (cache || []).filter(function (x) {
       if (x.jenis !== modul || katOf(x) !== lvl || !kepFilt(x) || !flagMatch(x)) return false;
       if (fSesi !== null && (x.sesi || '') !== fSesi) return false;
+      if (fWaj && waj(x) < fWaj) return false;
       if (sel.length && sel.indexOf(opsOf(x)) < 0) return false;
       if (qU) { var d = x.data || {}; if (String(d.nama || '').toUpperCase().indexOf(qU) < 0 && String(d.kp || '').indexOf(qU) < 0 && String(x.no_permohonan || '').toUpperCase().indexOf(qU) < 0) return false; }
       return true;
@@ -145,7 +147,12 @@ var EGT = (function () {
     }
     shell(m); renderMain();
   }
-  function shell(m) { if (fSesi === null) fSesi = sesiTerkini(); m.innerHTML = topbar() + '<div class="egflt' + (fltOpen ? ' on' : '') + '" id="egFlt">' + fltHTML() + '</div><div class="egmain" id="egMain"></div>'; wireTop(); wireFlt(); }
+  function shell(m) {
+    if (fSesi === null) fSesi = sesiTerkini();
+    m.innerHTML = '<div class="egwrap" id="egWrap"><aside class="side egside">' + fltHTML() +
+      '</aside><div class="egcol">' + topbar() + '<div class="egmain" id="egMain"></div></div></div>';
+    wireTop(); wireFlt();
+  }
 
   function seg(arr, val, attr) { return '<div class="seg">' + arr.map(function (a) { return '<button class="sgb' + (a[0] === val ? ' on' : '') + '" ' + attr + '="' + a[0] + '" type="button">' + a[1] + '</button>'; }).join('') + '</div>'; }
   function sesiPicker() {
@@ -157,35 +164,43 @@ var EGT = (function () {
   }
   function topbar() {
     var kira = {}; MODUL.forEach(function (mm) { kira[mm[0]] = (cache || []).filter(function (x) { return x.jenis === mm[0] && katOf(x) === lvl && (fSesi === null || (x.sesi || '') === fSesi); }).length; });
-    var h = '<div class="egtop">';
-    h += '<div class="egtop-r egtop-ctrl">' + seg(MODUL.map(function (mm) { return [mm[0], mm[1] + ' (' + (kira[mm[0]] || 0) + ')']; }), modul, 'data-mod') + seg([['r', 'Rendah'], ['m', 'Menengah']], lvl, 'data-lvl') + seg([['ppd', 'Ikut PPD'], ['negeri', 'Seluruh Pahang']], nView, 'data-view') +
-      sesiPicker() +
-      '<div class="egbtns">' +
-      '<button class="btn ghost sm" id="egFltBtn" type="button">⚙ Tapisan' + (aktifFlt() ? ' •' : '') + '</button>' +
+    var h = '<div class="egrowseg">' +
+      seg(MODUL.map(function (mm) { return [mm[0], mm[1] + ' (' + (kira[mm[0]] || 0) + ')']; }), modul, 'data-mod') +
+      seg([['r', 'Rendah'], ['m', 'Menengah']], lvl, 'data-lvl') +
+      seg([['ppd', 'Ikut PPD'], ['negeri', 'Seluruh Pahang']], nView, 'data-view') + '</div>';
+    h += '<div class="egrow2">' + sesiPicker() +
+      '<div class="egsrch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>' +
+      '<input type="search" id="egCari" placeholder="Cari nama / KP / no. permohonan…" value="' + esc(fQ) + '" autocomplete="off"></div>' +
       '<button class="btn ghost sm" id="egLap" type="button">Laporan</button>' +
-      '<button class="btn ghost sm" id="egReload" type="button">↻ Muat semula</button></div></div>';
-    h += '<div class="egtop-r egtop-srch"><input type="search" id="egCari" class="egcari" placeholder="Cari nama / KP / no. permohonan…" value="' + esc(fQ) + '" autocomplete="off"></div>';
-    return h + '</div>';
+      '<button class="btn ghost sm" id="egReload" type="button">↻</button></div>';
+    return h;
   }
-  function aktifFlt() { return fPpd || fAksi || opsSel().length || fFlag.token || fFlag.pjj || fFlag.k2 || fFlag.pas || fFlag.rund; }
+  function aktifFlt() { return fPpd || fAksi || opsSel().length || fWaj || fFlag.token || fFlag.pjj || fFlag.k2 || fFlag.pas || fFlag.rund; }
   function fltHTML() {
-    var h = '<div class="egflt-in">';
+    var ops = opsyenList(), nsel = opsSel().length;
+    var next = Object.keys(fFlag).filter(function (k) { return fFlag[k]; }).length;
+    var EXT = [['token', 'TOKEN'], ['pjj', 'PJJ'], ['k2', '<2THN'], ['pas', 'BERSAMA']];
+    if (modul === 'masuk') EXT.push(['rund', 'RND']);
+    if (modul !== 'keluar') EXT = EXT.filter(function (e) { return e[0] !== 'token'; });
+    var h = '<details class="panel flt" id="egFltP" open><summary><b>TAPISAN</b>' +
+      (aktifFlt() ? '<span class="sum">aktif</span>' : '') + '<svg class="ico chev"><use href="#i-chev"/></svg></summary><div class="fbody">';
     h += '<div class="fld"><label>PPD</label><select id="egPpd"><option value="">Semua PPD</option>' + PPD11.map(function (p) { return '<option' + (p === fPpd ? ' selected' : '') + '>' + esc(p) + '</option>'; }).join('') + '</select></div>';
     h += '<div class="fld"><label>TINDAKAN</label><select id="egAksi">' + AKSI.map(function (a) { return '<option value="' + a[0] + '"' + (a[0] === fAksi ? ' selected' : '') + '>' + a[1] + '</option>'; }).join('') + '</select></div>';
-    var ops = opsyenList(), nsel = opsSel().length;
-    h += '<div class="fld"><label>OPSYEN' + (nsel ? ' <span class="tv">' + nsel + ' dipilih</span>' : '') + '</label>' +
+    h += '<div class="fld opw"><label>OPSYEN</label>' +
+      '<button class="opdd" id="egOpsBtn" type="button" aria-expanded="' + (fOpsOpen ? 'true' : 'false') + '"><span>' + (nsel ? nsel + ' dipilih' : 'Semua opsyen') + '</span><svg class="ico"><use href="#i-chev"/></svg></button>' +
+      '<div class="opp" id="egOpsBox"' + (fOpsOpen ? '' : ' hidden') + '>' +
       '<div class="pkhead"><button class="btn ghost sm" id="egOpsAll" type="button">Tanda semua</button><button class="btn ghost sm" id="egOpsNone" type="button">Kosongkan</button></div>' +
       '<input type="search" id="egOpsQ" placeholder="Cari opsyen…" autocomplete="off">' +
-      '<div class="picklist" id="egOpsList">' + (ops.length ? ops.map(function (o) { return '<label class="pkitem"><input type="checkbox" data-ops="' + esc(o[0]) + '"' + (fOpsSet[o[0]] ? ' checked' : '') + '><span>' + esc(o[0]) + '</span><small>' + o[1] + '</small></label>'; }).join('') : '<p class="nil" style="padding:6px">Tiada opsyen.</p>') + '</div></div>';
-    h += '<div class="fld"><label>TAPIS TAMBAHAN</label><div class="kats egflags">' +
-      (modul === 'keluar' ? '<label><input type="checkbox" data-flag="token"' + (fFlag.token ? ' checked' : '') + '>TOKEN sahaja</label>' : '') +
-      '<label><input type="checkbox" data-flag="pjj"' + (fFlag.pjj ? ' checked' : '') + '>PJJ sahaja</label>' +
-      '<label><input type="checkbox" data-flag="k2"' + (fFlag.k2 ? ' checked' : '') + '>Khidmat &lt;2 tahun</label>' +
-      '<label><input type="checkbox" data-flag="pas"' + (fFlag.pas ? ' checked' : '') + '>Permohonan bersama</label>' +
-      (modul === 'masuk' ? '<label><input type="checkbox" data-flag="rund"' + (fFlag.rund ? ' checked' : '') + '>Perlu runding</label>' : '') +
-      '</div></div>';
+      '<div class="picklist" id="egOpsList">' + (ops.length ? ops.map(function (o) { return '<label class="pkitem"><input type="checkbox" data-ops="' + esc(o[0]) + '"' + (fOpsSet[o[0]] ? ' checked' : '') + '><span>' + esc(o[0]) + '</span><small>' + o[1] + '</small></label>'; }).join('') : '<p class="nil" style="padding:6px">Tiada opsyen.</p>') + '</div></div></div>';
+    h += '<div class="fld opw"><label>EXTRAS</label>' +
+      '<button class="opdd" id="egExtBtn" type="button" aria-expanded="' + (fExtOpen ? 'true' : 'false') + '"><span>' + (next ? next + ' ditapis' : 'Tiada ditapis') + '</span><svg class="ico"><use href="#i-chev"/></svg></button>' +
+      '<div class="opp" id="egExtBox"' + (fExtOpen ? '' : ' hidden') + '><div class="egext">' +
+      EXT.map(function (e) { return '<button class="egextchip' + (fFlag[e[0]] ? ' on' : '') + '" data-flag="' + e[0] + '" type="button">' + e[1] + '</button>'; }).join('') +
+      '</div></div></div>';
+    h += '<div class="fld"><label>WAJARAN MINIMUM <span class="tv">' + (fWaj ? '≥ ' + fWaj : 'Semua') + '</span></label>' +
+      '<input type="range" id="egWaj" min="0" max="1000" step="10" value="' + (fWaj || 0) + '"></div>';
     h += '<button class="reset" id="egReset" type="button">↺ Set semula tapisan</button>';
-    return h + '</div>';
+    return h + '</div></details>';
   }
   function wireTop() {
     var m = $('mainE');
@@ -193,7 +208,6 @@ var EGT = (function () {
     m.querySelectorAll('[data-lvl]').forEach(function (b) { b.onclick = function () { lvl = b.dataset.lvl; cur = null; fOpsSet = {}; try { localStorage.setItem('pgp_egt_lvl_' + ((USER && USER.emel) || ''), lvl); } catch (e) {} render(); }; });
     m.querySelectorAll('[data-view]').forEach(function (b) { b.onclick = function () { nView = b.dataset.view; cur = null; render(); }; });
     var cari = $('egCari'); if (cari) cari.oninput = function () { fQ = this.value; var p = this.selectionStart; renderMain(); var n = $('egCari'); if (n) { n.focus(); try { n.setSelectionRange(p, p); } catch (e) {} } };
-    if ($('egFltBtn')) $('egFltBtn').onclick = function () { fltOpen = !fltOpen; var f = $('egFlt'); if (f) f.classList.toggle('on', fltOpen); };
     if ($('egLap')) $('egLap').onclick = function () { vw = 'lap'; cur = null; renderMain(); };
     if ($('egSesi')) $('egSesi').onchange = function () { fSesi = this.value; cur = null; openPpd = {}; renderMain(); };
     if ($('egReload')) $('egReload').onclick = function () { muatPaksa(); };
@@ -202,14 +216,18 @@ var EGT = (function () {
     var m = $('mainE');
     if ($('egPpd')) $('egPpd').onchange = function () { fPpd = this.value; cur = null; renderMain(); };
     if ($('egAksi')) $('egAksi').onchange = function () { fAksi = this.value; renderMain(); };
-    if ($('egReset')) $('egReset').onclick = function () { fPpd = ''; fAksi = ''; fOpsSet = {}; fFlag = {}; cur = null; render(); };
-    m.querySelectorAll('[data-flag]').forEach(function (c) { c.onchange = function () { fFlag[c.dataset.flag] = c.checked; renderMain(); }; });
-    m.querySelectorAll('[data-ops]').forEach(function (c) { c.onchange = function () { if (c.checked) fOpsSet[c.dataset.ops] = 1; else delete fOpsSet[c.dataset.ops]; renderMain(); }; });
+    if ($('egReset')) $('egReset').onclick = function () { fPpd = ''; fAksi = ''; fOpsSet = {}; fFlag = {}; fWaj = 0; cur = null; render(); };
+    if ($('egOpsBtn')) $('egOpsBtn').onclick = function () { fOpsOpen = !fOpsOpen; var x = $('egOpsBox'); if (x) x.hidden = !fOpsOpen; this.setAttribute('aria-expanded', fOpsOpen ? 'true' : 'false'); };
+    if ($('egExtBtn')) $('egExtBtn').onclick = function () { fExtOpen = !fExtOpen; var x = $('egExtBox'); if (x) x.hidden = !fExtOpen; this.setAttribute('aria-expanded', fExtOpen ? 'true' : 'false'); };
+    m.querySelectorAll('[data-flag]').forEach(function (b) { b.onclick = function () { var k = b.dataset.flag; if (fFlag[k]) delete fFlag[k]; else fFlag[k] = true; b.classList.toggle('on', !!fFlag[k]); var n = Object.keys(fFlag).filter(function (j) { return fFlag[j]; }).length; var eb = $('egExtBtn'); if (eb) eb.querySelector('span').textContent = n ? n + ' ditapis' : 'Tiada ditapis'; renderMain(); }; });
+    m.querySelectorAll('[data-ops]').forEach(function (c) { c.onchange = function () { if (c.checked) fOpsSet[c.dataset.ops] = 1; else delete fOpsSet[c.dataset.ops]; var n = opsSel().length; var ob = $('egOpsBtn'); if (ob) ob.querySelector('span').textContent = n ? n + ' dipilih' : 'Semua opsyen'; renderMain(); }; });
     var sq = $('egOpsQ'); if (sq) sq.oninput = function () { var q = this.value.toUpperCase(); m.querySelectorAll('.pkitem').forEach(function (l) { l.style.display = l.textContent.toUpperCase().indexOf(q) > -1 ? '' : 'none'; }); };
-    if ($('egOpsAll')) $('egOpsAll').onclick = function () { opsyenList().forEach(function (o) { fOpsSet[o[0]] = 1; }); render(); };
-    if ($('egOpsNone')) $('egOpsNone').onclick = function () { fOpsSet = {}; render(); };
+    if ($('egOpsAll')) $('egOpsAll').onclick = function () { opsyenList().forEach(function (o) { fOpsSet[o[0]] = 1; }); fOpsOpen = true; render(); };
+    if ($('egOpsNone')) $('egOpsNone').onclick = function () { fOpsSet = {}; fOpsOpen = true; render(); };
+    var wj = $('egWaj'); if (wj) wj.oninput = function () { fWaj = +this.value || 0; var t = this.parentNode.querySelector('.tv'); if (t) t.textContent = fWaj ? '≥ ' + fWaj : 'Semua'; renderMain(); };
   }
   function renderMain() {
+    var w = $('egWrap'); if (w) w.classList.toggle('solo', !!(cur || vw === 'lap'));
     if (vw === 'lap') { laporan(); return; }
     if (cur) { panel(); return; }
     if (nView === 'negeri') jadualNegeri(baseList()); else jadual(baseList());
@@ -258,7 +276,7 @@ var EGT = (function () {
             h += '<tr data-eno="' + esc(x.no_permohonan) + '"' + (k ? ' class="st-' + k + '"' : '') + '>' +
               '<td class="egnm"><b>' + esc(d.nama || x.no_permohonan) + '</b><small>' + esc(x.no_permohonan) + '</small></td>' +
               '<td>' + esc(d.opsyen || d.subjek || '') + '</td>' +
-              '<td class="eght">' + esc(halaTuju(x)) + '</td>' +
+              '<td class="eght">' + esc(halaNegeri(x)) + '</td>' +
               '<td class="num">' + esc(d.wajaran || '') + '</td>' +
               '<td class="egtag">' + rowTag(x) + '</td>' +
               '<td>' + kepBadge(k) + '</td></tr>';

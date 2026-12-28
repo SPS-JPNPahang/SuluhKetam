@@ -1355,3 +1355,28 @@ html[data-theme="dark"]{
 html[data-theme="dark"] body{font-family:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 html[data-theme="light"] .btn.gold{background:#F2B713;color:#231B00;box-shadow:0 4px 0 #B8880A}
 html[data-theme="light"] .logo{box-shadow:0 4px 0 #9E2B23}
+
+/* ===== eGTukar v3 — Susun ikut tepi, ikut konsep suluh) ===== */
+.egwrap{display:grid;grid-template-columns:272px 1fr;gap:20px;align-items:start}
+.egwrap.solo{grid-template-columns:1fr}
+.egwrap.solo .egside{display:none}
+.egcol{min-width:0}
+@media(max-width:860px){.egwrap{grid-template-columns:1fr}.egside{position:static}}
+.egrowseg{display:flex;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.egrowseg .seg{flex:1 1 170px}
+.egrowseg .seg .sgb{flex:1}
+.egrow2{display:flex;gap:10px;align-items:stretch;margin-bottom:14px;flex-wrap:wrap}
+.egrow2 .egsesi{border:1px solid var(--ln4);border-radius:12px;background:var(--fld);height:46px;padding:0 12px;flex:none;gap:8px}
+.egrow2 .egsesi select{height:auto;min-width:0;border:0;background:transparent;padding:0 4px;font-weight:700;color:var(--ink2)}
+.egsrch{flex:1 1 200px;display:flex;align-items:center;gap:10px;height:46px;padding:0 14px;border:1px solid var(--pri);border-radius:12px;background:var(--pri-l);min-width:0}
+.egsrch svg{width:18px;height:18px;color:var(--pri);flex:none}
+.egsrch input{flex:1;border:0;background:transparent;outline:none;color:var(--ink);font:inherit;font-size:14px;min-width:0}
+.egsrch input::placeholder{color:var(--selino);opacity:.75}
+.egrow2 .btn{height:46px;white-space:nowrap}
+.egext{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.egextchip{display:flex;align-items:center;justify-content:center;border:1px solid var(--ln4);border-radius:10px;padding:9px 6px;font-size:12.5px;font-weight:800;color:var(--ink2);background:var(--fld);cursor:pointer;text-align:center}
+.egextchip.on{border-color:var(--pri);background:var(--pri-l);color:var(--selino)}
+.egside .opp{border:1px solid var(--ln4);border-radius:12px;background:var(--fld);padding:10px}
+.egtblw{overflow:auto;max-height:calc(100vh - 290px)}
+.egtbl thead th{position:sticky;top:0;background:var(--card);z-index:2;box-shadow:0 1px 0 var(--ln4)}
+.egtbl .eght{white-space:normal;line-height:1.3}

@@ -387,7 +387,7 @@ var EGT = (function () {
     var pant = (jenis === 'keluar') ? r2('Negeri penerima', sval(st, 'PELULUS MASUK')) + r2('Pelulus keluar', sval(st, 'PELULUS KELUAR')) + r2('Pengesah', sval(st, 'PENGESAH'))
       : (jenis === 'masuk') ? r2('Negeri asal (pelulus)', sval(st, 'PELULUS KELUAR')) + r2('Pengesah KPM', sval(st, 'PENGESAH KPM 1'))
         : r2('Pengesah (PPD asal)', sval(st, 'PENGESAH')) + r2('Penyemak AD', sval(st, 'PENYEMAK ANTARA DAERAH')) + r2('PPD penerima', sval(st, 'PPD PENERIMA'));
-    cards += kad('Status rasmi eOperasi (pantau)', 'i-lock', 'egc-gray', pant || '<dt>-</dt><dd>-</dd>', true);
+    cards += kad('Status rasmi eGTukar (pantau)', 'i-lock', 'egc-gray', pant || '<dt>-</dt><dd>-</dd>', true);
     h += '<div class="tgrid2">' + cards + '</div>';
     h += sejarahGuru(x);
 

@@ -1380,3 +1380,4 @@ html[data-theme="light"] .logo{box-shadow:0 4px 0 #9E2B23}
 .egtblw{overflow:auto;max-height:calc(100vh - 290px)}
 .egtbl thead th{position:sticky;top:0;background:var(--card);z-index:2;box-shadow:0 1px 0 var(--ln4)}
 .egtbl .eght{white-space:normal;line-height:1.3}
+body.penuh .egside{display:flex}

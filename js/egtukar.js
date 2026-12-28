@@ -12,7 +12,7 @@ var EGT = (function () {
   var CKEY = 'pgp_egt_cache_v1';
   var cache = null, cur = null, modul = 'keluar', lvl = 'r', vw = 'list';
   var fPpd = '', fAksi = '', fOpsSet = {}, fQ = '', fFlag = {}, editMode = false, pjjSel = null;
-  var openPpd = {}, fltOpen = false, nView = 'ppd', sortCol = 'wajaran', sortDir = -1, cadOps = '', jbSel = null, fSesi = null, fWaj = 0, fOpsOpen = false, fExtOpen = false;
+  var openPpd = {}, fltOpen = false, nView = 'ppd', sortCol = 'wajaran', sortDir = -1, cadOps = '', jbSel = null, fSesi = null, fWajMin = 0, fWajMax = 1e9, fOpsOpen = false, fExtOpen = false;
   var MODUL = [['keluar', 'KELUAR'], ['masuk', 'MASUK'], ['antara daerah', 'ANTARA DAERAH']];
   var PPD11 = ['BENTONG', 'BERA', 'CAMERON HIGHLANDS', 'JERANTUT', 'KUANTAN', 'LIPIS', 'MARAN', 'PEKAN', 'RAUB', 'ROMPIN', 'TEMERLOH'];
   function normPpd(p) { p = String(p || '').toUpperCase().replace(/^PPD\s+/, '').replace(/^KUALA\s+/, '').replace(/\s+/g, ' ').trim(); if (/CAMERON/.test(p)) return 'CAMERON HIGHLANDS'; if (PPD11.indexOf(p) > -1) return p; for (var i = 0; i < PPD11.length; i++) if (p && (p.indexOf(PPD11[i]) > -1 || PPD11[i].indexOf(p) > -1)) return PPD11[i]; return p; }
@@ -46,6 +46,7 @@ var EGT = (function () {
   function ppdDipohonOf(x) { return String((x.data && x.data.ppd_dipohon) || '').toUpperCase().replace(/^PPD\s+/, '').trim(); }
   function ppdField(x) { return normPpd(x.jenis === 'masuk' ? ppdDipohonOf(x) : ppdOf(x)); }
   function waj(x) { return +((x.data && x.data.wajaran) || 0) || 0; }
+  function egWmax() { var mx = 0; (cache || []).forEach(function (x) { if (x.jenis === modul && katOf(x) === lvl && (fSesi === null || (x.sesi || '') === fSesi)) { var w = waj(x); if (w > mx) mx = w; } }); return Math.max(100, Math.ceil(mx / 10) * 10); }
 
   function isToken(x) { return x.jenis === 'keluar' && notaOf(x).token; }
   // RUNDING ikut NEGERI: calon = guru KELUAR Pahang BERTANDA TOKEN + DITAHAN yg nak ke negeri ASAL si-masuk.
@@ -100,7 +101,7 @@ var EGT = (function () {
     return (cache || []).filter(function (x) {
       if (x.jenis !== modul || katOf(x) !== lvl || !kepFilt(x) || !flagMatch(x)) return false;
       if (fSesi !== null && (x.sesi || '') !== fSesi) return false;
-      if (fWaj && waj(x) < fWaj) return false;
+      if (waj(x) < fWajMin || waj(x) > fWajMax) return false;
       if (sel.length && sel.indexOf(opsOf(x)) < 0) return false;
       if (qU) { var d = x.data || {}; if (String(d.nama || '').toUpperCase().indexOf(qU) < 0 && String(d.kp || '').indexOf(qU) < 0 && String(x.no_permohonan || '').toUpperCase().indexOf(qU) < 0) return false; }
       return true;
@@ -175,7 +176,7 @@ var EGT = (function () {
       '<button class="btn ghost sm" id="egReload" type="button">↻</button></div>';
     return h;
   }
-  function aktifFlt() { return fPpd || fAksi || opsSel().length || fWaj || fFlag.token || fFlag.pjj || fFlag.k2 || fFlag.pas || fFlag.rund; }
+  function aktifFlt() { return fPpd || fAksi || opsSel().length || fWajMin || fWajMax < 1e9 || fFlag.token || fFlag.pjj || fFlag.k2 || fFlag.pas || fFlag.rund; }
   function fltHTML() {
     var ops = opsyenList(), nsel = opsSel().length;
     var next = Object.keys(fFlag).filter(function (k) { return fFlag[k]; }).length;
@@ -197,8 +198,11 @@ var EGT = (function () {
       '<div class="opp" id="egExtBox"' + (fExtOpen ? '' : ' hidden') + '><div class="egext">' +
       EXT.map(function (e) { return '<button class="egextchip' + (fFlag[e[0]] ? ' on' : '') + '" data-flag="' + e[0] + '" type="button">' + e[1] + '</button>'; }).join('') +
       '</div></div></div>';
-    h += '<div class="fld"><label>WAJARAN MINIMUM <span class="tv">' + (fWaj ? '≥ ' + fWaj : 'Semua') + '</span></label>' +
-      '<input type="range" id="egWaj" min="0" max="1000" step="10" value="' + (fWaj || 0) + '"></div>';
+    var wmax = egWmax(), hiv = (fWajMax >= 1e9 ? wmax : fWajMax), atasAwal = (fWajMax >= 1e9);
+    h += '<div class="fld"><label>WAJARAN <span class="tv" id="egWajLbl">' + ((fWajMin || !atasAwal) ? (fWajMin + ' – ' + (atasAwal ? '∞' : fWajMax)) : 'Semua') + '</span></label>' +
+      '<div class="wajr"><div class="trk"></div><div class="fil" id="egWajFil"></div>' +
+      '<input type="range" id="egWajLo" min="0" max="' + wmax + '" step="10" value="' + Math.min(fWajMin, wmax) + '">' +
+      '<input type="range" id="egWajHi" min="0" max="' + wmax + '" step="10" value="' + hiv + '"></div></div>';
     h += '<button class="reset" id="egReset" type="button">↺ Set semula tapisan</button>';
     return h + '</div></details>';
   }
@@ -216,7 +220,7 @@ var EGT = (function () {
     var m = $('mainE');
     if ($('egPpd')) $('egPpd').onchange = function () { fPpd = this.value; cur = null; renderMain(); };
     if ($('egAksi')) $('egAksi').onchange = function () { fAksi = this.value; renderMain(); };
-    if ($('egReset')) $('egReset').onclick = function () { fPpd = ''; fAksi = ''; fOpsSet = {}; fFlag = {}; fWaj = 0; cur = null; render(); };
+    if ($('egReset')) $('egReset').onclick = function () { fPpd = ''; fAksi = ''; fOpsSet = {}; fFlag = {}; fWajMin = 0; fWajMax = 1e9; cur = null; render(); };
     if ($('egOpsBtn')) $('egOpsBtn').onclick = function () { fOpsOpen = !fOpsOpen; var x = $('egOpsBox'); if (x) x.hidden = !fOpsOpen; this.setAttribute('aria-expanded', fOpsOpen ? 'true' : 'false'); };
     if ($('egExtBtn')) $('egExtBtn').onclick = function () { fExtOpen = !fExtOpen; var x = $('egExtBox'); if (x) x.hidden = !fExtOpen; this.setAttribute('aria-expanded', fExtOpen ? 'true' : 'false'); };
     m.querySelectorAll('[data-flag]').forEach(function (b) { b.onclick = function () { var k = b.dataset.flag; if (fFlag[k]) delete fFlag[k]; else fFlag[k] = true; b.classList.toggle('on', !!fFlag[k]); var n = Object.keys(fFlag).filter(function (j) { return fFlag[j]; }).length; var eb = $('egExtBtn'); if (eb) eb.querySelector('span').textContent = n ? n + ' ditapis' : 'Tiada ditapis'; renderMain(); }; });
@@ -224,7 +228,19 @@ var EGT = (function () {
     var sq = $('egOpsQ'); if (sq) sq.oninput = function () { var q = this.value.toUpperCase(); m.querySelectorAll('.pkitem').forEach(function (l) { l.style.display = l.textContent.toUpperCase().indexOf(q) > -1 ? '' : 'none'; }); };
     if ($('egOpsAll')) $('egOpsAll').onclick = function () { opsyenList().forEach(function (o) { fOpsSet[o[0]] = 1; }); fOpsOpen = true; render(); };
     if ($('egOpsNone')) $('egOpsNone').onclick = function () { fOpsSet = {}; fOpsOpen = true; render(); };
-    var wj = $('egWaj'); if (wj) wj.oninput = function () { fWaj = +this.value || 0; var t = this.parentNode.querySelector('.tv'); if (t) t.textContent = fWaj ? '≥ ' + fWaj : 'Semua'; renderMain(); };
+    var lo = $('egWajLo'), hi = $('egWajHi');
+    function egWajUpd(apply) {
+      if (!lo || !hi) return;
+      var a = +lo.value, b = +hi.value; if (a > b) { var t = a; a = b; b = t; }
+      var wmax = +lo.max || 1, box = lo.parentNode, W = Math.max(0, box.clientWidth - 18);
+      var fil = $('egWajFil'); if (fil) { fil.style.left = (9 + a / wmax * W) + 'px'; fil.style.width = ((b - a) / wmax * W) + 'px'; }
+      var atas = (b >= wmax), lbl = $('egWajLbl'); if (lbl) lbl.textContent = (a || !atas) ? (a + ' – ' + (atas ? '∞' : b)) : 'Semua';
+      fWajMin = a; fWajMax = atas ? 1e9 : b;
+      if (apply) renderMain();
+    }
+    if (lo) lo.oninput = function () { egWajUpd(true); };
+    if (hi) hi.oninput = function () { egWajUpd(true); };
+    egWajUpd(false);
   }
   function renderMain() {
     var w = $('egWrap'); if (w) w.classList.toggle('solo', !!(cur || vw === 'lap'));
